@@ -84,6 +84,7 @@
 #include "core/cursor.h"
 #include "render/hud.h"
 #include "render/notifications.h"
+#include "features/utility_system.h"
 
 static bool s_soundEnabled = true;
 static int s_interfaceToggleKey = 0;
@@ -185,9 +186,13 @@ void ModuleManager::init() {
 
     printf(STR_C("[Draxo] %zu modules registered\n"), s_modules.size());
     loadAllSettings();
+
+    // Nützliches: Seed-Verwaltung, Cracker, Erz-Prognose, Slime-Erkennung.
+    draxo::UtilitySystem::instance().init();
 }
 
 void ModuleManager::shutdown() {
+    draxo::UtilitySystem::instance().shutdown();
     // Nur speichern wenn Auto-Save an ist (auto_save in Config)
     if (Config::getBool("Client", "auto_save", false)) {
         saveAllSettings();

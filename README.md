@@ -4,7 +4,7 @@
 
 **Ein moderner Minecraft-Client für Windows — Launcher, Autoupdater und modulare Cheat-DLL in einem Projekt.**
 
-[![Version](https://img.shields.io/badge/Version-1.1.0-8B5CF6?style=flat-square)](VERSION)
+[![Version](https://img.shields.io/badge/Version-1.3.0-8B5CF6?style=flat-square)](VERSION)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square)](requirements.txt)
 [![Lizenz](https://img.shields.io/badge/Lizenz-proprietär-EF4444?style=flat-square)](LICENSE)
 [![Plattform](https://img.shields.io/badge/Plattform-Windows-0078D4?style=flat-square)](#)
@@ -300,6 +300,7 @@ Vor der Installation wird die Datei geprüft: MZ-Header, Mindestgröße 1 MB und
 | **Render** | ESP, Nametags, Tracers, Fullbright, XRay, HUD, BlockOverlay, Hitmarkers |
 | **World** | Scaffold, Nuker, AutoTool, BedAura, ChestStealer, Blink, Freecam |
 | **Utility** | ChatBypass, AntiAFK, ClickGUI-Theme, Presets, Notifications, InventoryCleaner |
+| **Nützliches** | X-Ray, Seedcracker, Erz-Prognose, Seed-Verwaltung, Anti-Xray-Analyse |
 
 Jedes Modul hat eigene Einstellungen, eigene Hotkeys und eine eigene Farbe. Presets (**Legit** / **Rage**) lassen sich speichern und laden.
 

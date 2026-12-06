@@ -41,6 +41,7 @@ target_link_libraries(draxo PRIVATE
     minhook
     opengl32
     gdiplus
+    comdlg32
 )
 
 target_compile_definitions(draxo PRIVATE
@@ -96,6 +97,15 @@ target_compile_definitions(test_client PRIVATE
     WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS
 )
 target_compile_options(test_client PRIVATE /W3 /wd4005 /wd4996 /GR-)
+
+# Unit tests for the seed/ore engine (no Minecraft required).
+add_executable(test_utilities
+    tests/test_utilities_engine.cpp
+    ${CLIENT_SRC_DIR}/util/seed_engine.cpp
+    ${CLIENT_SRC_DIR}/features/seed_store.cpp
+)
+target_include_directories(test_utilities PRIVATE ${CLIENT_SRC_DIR})
+target_compile_options(test_utilities PRIVATE /W3 /wd4005 /wd4996 /GR-)
 
 # ── Fonts neben die DLL kopieren ────────────────────────────────────────
 set(DRAXO_FONTS_DIR "${CMAKE_SOURCE_DIR}/assets/fonts")

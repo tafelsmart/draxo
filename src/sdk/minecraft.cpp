@@ -349,6 +349,14 @@ CMinecraft::CameraData CMinecraft::getCameraData() {
     // XRay thread (once/sec) simply never hits it.
     static thread_local int s_cachedFrame = -1;
     static thread_local CameraData s_cached{};
+    // The utility observer can start before Renderer::init() creates the
+    // ImGui context; GetFrameCount() would dereference a null context.
+    if (!ImGui::GetCurrentContext()) {
+        CameraData data{};
+        data.valid = false;
+        data.fov = 70.0f;
+        return data;
+    }
     int frame = ImGui::GetFrameCount();
     if (frame == s_cachedFrame) return s_cached;
 

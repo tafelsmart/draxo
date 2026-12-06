@@ -19,6 +19,8 @@
  */
 class Config {
 public:
+    // Base directory of the config/DLL (with trailing separator).
+    static std::string baseDir() { return dir(); }
     // ── Named config management ────────────────────────────────────
     static bool load();                              // auto-load config or default
     static bool save();                              // save to current config

@@ -7,6 +7,7 @@
 #include "core/config.h"
 #include "core/animation.h"
 #include "sdk/minecraft.h"
+#include "render/utility_page.h"
 
 // ══════════════════════════════════════════════════════════════════
 //  DRAXO CLIENT — Hauptmenü
@@ -26,9 +27,11 @@ static const TabInfo kTabs[] = {
     {"MOVEMENT", ModuleCategory::MOVEMENT},
     {"PLAYER",   ModuleCategory::PLAYER},
     {"WORLD",    ModuleCategory::WORLD},
+    {"NÜTZLICHES", ModuleCategory::MISC},
     {"CONFIG",   ModuleCategory::HUD},
 };
-static const int kTabCount = 6;
+static const int kTabCount = 7;
+static const int kUtilityTab = 5;
 
 // ── Fenster-Geometrie ─────────────────────────────────────────────
 static const float kWinW = 900.0f;   // Standard-Breite
@@ -614,6 +617,8 @@ void Menu::render() {
             }
         } else if (s_activeTab == kTabCount - 1) {
             configTab(sf);
+        } else if (s_activeTab == kUtilityTab) {
+            UtilityPage::render(sf);
         } else {
             ModuleCategory cat = kTabs[s_activeTab].cat;
             for (auto& m : mods) {
