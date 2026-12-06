@@ -33,7 +33,8 @@ public:
 
 private:
     void searchLoop();
-    void reportToUtility(const std::vector<BlockData>& blocks, int radius);
+    void reportToUtility(const std::vector<BlockData>& blocks, int radius,
+                         int centerX, int centerZ);
 
     std::vector<BlockData> m_blocks;
     mutable std::mutex m_mutex;

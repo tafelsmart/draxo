@@ -442,9 +442,11 @@ void UtilitySystem::loadObservations() {
     std::ifstream f(observationsPath());
     if (!f.is_open()) return;
     std::vector<seed::Observation> loaded;
+    bool versioned = false;
     std::string line;
     while (std::getline(f, line)) {
         if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.rfind("# DRAXO observations", 0) == 0) versioned = true;
         if (line.empty() || line[0] == '#') continue;
         std::vector<std::string> parts;
         size_t start = 0;
@@ -476,7 +478,9 @@ void UtilitySystem::loadObservations() {
             // Ignore a corrupted line instead of dropping the whole file.
         }
     }
-    if (!loaded.empty()) {
+    // A versioned file is authoritative, even when it has no entries: this is
+    // how a cleared observation list survives a restart.
+    if (versioned || !loaded.empty()) {
         std::lock_guard<std::mutex> lk(m_mutex);
         m_observations = std::move(loaded);
     }
@@ -493,14 +497,14 @@ void UtilitySystem::saveObservations() {
     const std::string tmp = target + ".tmp";
     {
         std::ofstream f(tmp, std::ios::trunc);
-        if (!f.is_open()) return;
+        if (!f.is_open()) { m_obsSaveFailed.store(true); return; }
         f << "# DRAXO observations v2\n";
         for (const auto& o : copy) {
             f << (int)o.kind << '|' << o.chunkX << '|' << o.chunkZ << '|'
               << (int)o.structure << '|' << o.expectedKind << '|' << (int)o.dimension << '|'
               << o.source << '|' << o.server << '\n';
         }
-        if (!f.good()) return;
+        if (!f.good()) { m_obsSaveFailed.store(true); return; }
     }
     std::error_code ec;
     std::filesystem::rename(tmp, target, ec);
@@ -509,8 +513,11 @@ void UtilitySystem::saveObservations() {
         std::error_code copyEc;
         std::filesystem::copy_file(tmp, target,
                                    std::filesystem::copy_options::overwrite_existing, copyEc);
-        std::filesystem::remove(tmp, copyEc);
+        if (copyEc) { m_obsSaveFailed.store(true); return; }
+        std::error_code rmEc;
+        std::filesystem::remove(tmp, rmEc);
     }
+    m_obsSaveFailed.store(false);
 }
 
 void UtilitySystem::markCurrentChunk(bool slime) {
@@ -824,15 +831,6 @@ std::shared_ptr<const std::vector<seed::PredictedOre>> UtilitySystem::predictedC
                                m_oreMask.load(), 3072));
     m_predictionCache.emplace(key, result);
     return result;
-}
-
-seed::OreChunkSummary UtilitySystem::predictedSummary(int chunkX, int chunkZ) {
-    std::lock_guard<std::mutex> lk(m_mutex);
-    const seed::Dimension dim = resolveDimensionLocked();
-    const seed::OreProfile* profile = seed::oreProfileByKey(m_worldgen);
-    if (!profile) profile = &seed::defaultOreProfile();
-    if (!m_hasSeed) return {};
-    return seed::summarizeChunkOres(*profile, m_seed, chunkX, chunkZ, dim);
 }
 
 ImU32 UtilitySystem::oreColor(seed::OreId ore) {

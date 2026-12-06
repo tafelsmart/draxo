@@ -475,6 +475,8 @@ void renderSeedcrackerTab(float sf) {
 
     hint("Struktur-Beobachtungen werden mit der 1.18+ Platzierung geprueft. "
          "Auf 1.12/1.16-Servern nur Slime-Chunks als Beobachtung nutzen.");
+    if (util.observationsSaveFailed())
+        ImGui::TextColored(U_RED, "Beobachtungen konnten nicht gespeichert werden.");
 
     auto obs = util.observations();
     ImGui::Spacing();
@@ -768,12 +770,17 @@ void renderOreTab(float sf) {
             const int cx = pcx + dx, cz = pcz + dz;
             int v = 0;
             if (hasSeed) {
-                const auto sum = util.predictedSummary(cx, cz);
-                if (mapOre == 0) {
-                    for (int i = 0; i < seed::kOreCount; ++i)
-                        if (mask & (1u << i)) v += sum.counts[i];
-                } else if (mask & (1u << (mapOre - 1))) {
-                    v = sum.counts[mapOre - 1];
+                // Same clipped block list as the overlay, so map, table and
+                // world boxes always report the same prediction.
+                const auto blocks = util.predictedChunk(cx, cz);
+                if (blocks) {
+                    for (const auto& b : *blocks) {
+                        if (mapOre == 0) {
+                            if (mask & (1u << (int)b.ore)) ++v;
+                        } else if ((int)b.ore == mapOre - 1 && (mask & (1u << (mapOre - 1)))) {
+                            ++v;
+                        }
+                    }
                 }
             }
             const int a = util.actualChunkTotal(cx, cz);
@@ -823,10 +830,14 @@ void renderOreTab(float sf) {
             ImGui::Text("Prognose: %d Bloecke", values[idx]);
             ImGui::Text("X-Ray: %d Bloecke", actuals[idx]);
             if (hasSeed) {
-                const auto sum = util.predictedSummary(cx, cz);
+                const auto blocks = util.predictedChunk(cx, cz);
                 int best = -1, bestV = 0;
-                for (int i = 0; i < seed::kOreCount; ++i) {
-                    if (sum.counts[i] > bestV) { bestV = sum.counts[i]; best = i; }
+                if (blocks) {
+                    int counts[seed::kOreCount] = {};
+                    for (const auto& b : *blocks) counts[(int)b.ore]++;
+                    for (int i = 0; i < seed::kOreCount; ++i) {
+                        if (counts[i] > bestV) { bestV = counts[i]; best = i; }
+                    }
                 }
                 if (best >= 0)
                     ImGui::TextColored(U_DIM, "Haeufigstes Erz: %s (%d)",
@@ -1089,8 +1100,11 @@ void renderAnalysisTab(float sf) {
             ImGui::TableSetupColumn("Prognose (Chunk)");
             ImGui::TableHeadersRow();
             const int pcx = util.playerChunkX(), pcz = util.playerChunkZ();
-            const auto sum = util.hasSeed() ? util.predictedSummary(pcx, pcz)
-                                            : seed::OreChunkSummary{};
+            int predCount[seed::kOreCount] = {};
+            if (util.hasSeed()) {
+                if (const auto pred = util.predictedChunk(pcx, pcz))
+                    for (const auto& b : *pred) predCount[(int)b.ore]++;
+            }
             for (int i = 0; i < seed::kOreCount; ++i) {
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex(0);
@@ -1098,7 +1112,7 @@ void renderAnalysisTab(float sf) {
                 ImGui::TableSetColumnIndex(1);
                 ImGui::Text("%d", stats.perOre[(size_t)i]);
                 ImGui::TableSetColumnIndex(2);
-                ImGui::Text("%d", sum.counts[i]);
+                ImGui::Text("%d", predCount[i]);
             }
             ImGui::EndTable();
         }

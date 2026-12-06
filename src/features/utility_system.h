@@ -124,8 +124,8 @@ public:
     // shared_ptr keeps a cached chunk alive even if the cache is cleared from
     // another thread while the overlay is iterating it.
     std::shared_ptr<const std::vector<seed::PredictedOre>> predictedChunk(int chunkX, int chunkZ);
-    seed::OreChunkSummary predictedSummary(int chunkX, int chunkZ);
     void invalidatePredictionCache();
+    bool observationsSaveFailed() const { return m_obsSaveFailed.load(); }
 
     // Wird von XRay::onRender aufgerufen, nachdem Kamera/Matrizen gesetzt
     // wurden. Zeichnet prognostizierte Erze und Strukturen.
@@ -163,6 +163,7 @@ private:
     bool m_hasSeed = false;
     std::string m_worldgen = "1.21";
     std::vector<seed::Observation> m_observations;
+    std::atomic<bool> m_obsSaveFailed{false};
 
     WorldSnapshot m_world;
     std::string m_lastAutoBoundServer;

@@ -258,14 +258,19 @@ void XRay::onRender() {
 // ══════════════════════════════════════════════════════════════════════
 //  Scan-Thread
 // ══════════════════════════════════════════════════════════════════════
-void XRay::reportToUtility(const std::vector<BlockData>& blocks, int radius) {
+void XRay::reportToUtility(const std::vector<BlockData>& blocks, int radius,
+                           int centerX, int centerZ) {
     UtilitySystem& util = UtilitySystem::instance();
 
     UtilitySystem::ScanStats stats;
     stats.valid = true;
     stats.lastScanMs = m_lastScanMs.load();
-    const int side = radius * 2 + 1;
-    stats.scannedChunks = std::max(1, (side / 16 + 1) * (side / 16 + 1));
+    // Number of 16x16 chunks the scanned cube actually intersects, with
+    // floor division so negative coordinates are counted correctly.
+    auto floorDiv16 = [](int v) { return v >= 0 ? v / 16 : -((-v + 15) / 16); };
+    const int chunksX = floorDiv16(centerX + radius) - floorDiv16(centerX - radius) + 1;
+    const int chunksZ = floorDiv16(centerZ + radius) - floorDiv16(centerZ - radius) + 1;
+    stats.scannedChunks = std::max(1, chunksX * chunksZ);
     const draxo::seed::Dimension dim = util.currentDimension();
     const bool filterFake = m_filterFake.load();
     std::vector<draxo::ActualOrePoint> points;
@@ -399,7 +404,7 @@ void XRay::searchLoop() {
             m_lastScanMs.store(ms);
             m_lastScanBlocks.store(blockCount);
             m_scannedOnce.store(true);
-            if (axStats) reportToUtility(snapshot(), r);
+            if (axStats) reportToUtility(snapshot(), r, cx, cz);
         }
         env->PopLocalFrame(nullptr);
         // Interruptible sleep: disabling X-Ray must not freeze the menu for
