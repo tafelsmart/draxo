@@ -6,6 +6,20 @@
 #include <Windows.h>
 #include <GL/gl.h>
 
+// Resolve this DLL's own module handle by address. The DLL may be built as
+// draxo.dll, draxo_fabric.dll or draxo_forge.dll; looking up the name
+// "draxo.dll" only would resolve the wrong directory for flavor builds.
+inline HMODULE draxoModuleHandle() {
+    HMODULE self = nullptr;
+    if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                           GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           reinterpret_cast<LPCWSTR>(&draxoModuleHandle), &self) && self)
+        return self;
+    self = GetModuleHandleW(L"draxo.dll");
+    if (!self) self = GetModuleHandleW(L"null.dll");
+    return self;
+}
+
 // STL
 #include <string>
 #include <vector>

@@ -78,6 +78,7 @@ public:
         if (m_phase < -1.0f) m_phase += 1.0f;
         result = (long long)(result * (1.0f + m_phase * 0.15f));
         if (result < 20) result = 20;
+        if (result > baseMs * 3) result = baseMs * 3;
 
         return result;
     }
@@ -134,7 +135,9 @@ public:
 
         // Periodically shift target amplitude (every 1-3 seconds)
         if (fmodf(m_time, distFloat(1.0f, 3.0f)) < dt) {
-            m_targetAmp = distFloat(0.2f, rageMode ? 0.7f : maxDeg);
+            float upper = rageMode ? 0.7f : maxDeg;
+            if (upper < 0.2f) upper = 0.2f;  // avoid lo > hi in uniform_real_distribution
+            m_targetAmp = distFloat(0.2f, upper);
             m_freq = distFloat(3.0f, 7.0f);
         }
 

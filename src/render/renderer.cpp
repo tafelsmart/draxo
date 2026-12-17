@@ -19,6 +19,19 @@
 
 namespace {
     ULONG_PTR g_gdiplusToken = 0;
+
+    // Resolve the DLL module by address so renamed flavor builds
+    // (draxo_fabric.dll / draxo_forge.dll) also find their assets.
+    HMODULE selfModule() {
+        HMODULE self = nullptr;
+        if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                                GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                                reinterpret_cast<LPCWSTR>(&selfModule), &self) && self)
+            return self;
+        self = GetModuleHandleW(L"draxo.dll");
+        if (!self) self = GetModuleHandleW(L"null.dll");
+        return self;
+    }
 }
 
 void Renderer::init(HWND hwnd) {
@@ -78,8 +91,7 @@ void Renderer::shutdown() {
 void Renderer::loadLogo() {
     // Logo liegt als draxo_logo.png NEBEN der DLL (vom CMake-Build kopiert).
     wchar_t path[MAX_PATH] = {};
-    HMODULE self = GetModuleHandleW(L"draxo.dll");
-    if (!self) self = GetModuleHandleW(L"null.dll");
+    HMODULE self = selfModule();
     if (!self) return;
     DWORD n = GetModuleFileNameW(self, path, MAX_PATH);
     if (!n) return;
@@ -180,7 +192,7 @@ void Renderer::endFrame() {
 // ── Font path resolver ──────────────────────────────────────────────
 std::string Renderer::fontPath(const char* ttfName) {
     wchar_t path[MAX_PATH] = {};
-    HMODULE self = GetModuleHandleW(L"draxo.dll");
+    HMODULE self = selfModule();
     if (!self) return std::string("C:\\Windows\\Fonts\\") + ttfName;
     DWORD n = GetModuleFileNameW(self, path, MAX_PATH);
     if (!n) return std::string("C:\\Windows\\Fonts\\") + ttfName;
@@ -254,9 +266,8 @@ void Renderer::loadFonts() {
             s_boldFonts[1][i] = addFontAtSize(arialBold.c_str(), sz);
         }
     } else if (!haveArial) {
-        // No Arial — copy Inter slots to Arial slots
+        // No Arial — copy all Inter slots (including the 20px probe slot) to Arial slots
         for (int i = 0; i < kFontSizeCount; i++) {
-            if (i == 2) continue;
             s_fonts[1][i] = s_fonts[0][i];
             s_boldFonts[1][i] = s_boldFonts[0][i];
         }

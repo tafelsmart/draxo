@@ -233,5 +233,6 @@ LRESULT CALLBACK Hooks::hkWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         }
     }
 
+    if (!oWndProc) return DefWindowProcA(hwnd, msg, wp, lp);
     return CallWindowProcA(oWndProc, hwnd, msg, wp, lp);
 }

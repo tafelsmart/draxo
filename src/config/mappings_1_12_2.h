@@ -26,6 +26,8 @@ namespace Mappings {
     inline constexpr const char* Component_Class    = "net/minecraft/util/text/ITextComponent";
     inline constexpr const char* AbstractClientPlayer_Class = "net/minecraft/client/entity/AbstractClientPlayer";
     inline constexpr const char* ItemEntity_Class   = "net/minecraft/entity/item/EntityItem";
+    inline constexpr const char* ItemEntity_getItem = "getItem";
+    inline constexpr const char* ItemEntity_getItem_Sig = "()Lnet/minecraft/item/ItemStack;";
     inline constexpr const char* ArmorStand_Class   = "net/minecraft/entity/item/EntityArmorStand";
     inline constexpr const char* MinecartChest_Class= "net/minecraft/entity/item/EntityMinecartChest";
     inline constexpr const char* Options_Class      = "net/minecraft/client/settings/GameSettings";

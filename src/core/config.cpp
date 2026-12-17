@@ -8,8 +8,7 @@
 
 std::string Config::dir() {
     wchar_t path[MAX_PATH] = {};
-    HMODULE self = GetModuleHandleW(L"draxo.dll");
-    if (!self) self = GetModuleHandleW(L"null.dll");
+    HMODULE self = draxoModuleHandle();
     if (!self) return ".";
     DWORD n = GetModuleFileNameW(self, path, MAX_PATH);
     std::wstring wpath(path, n);

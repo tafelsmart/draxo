@@ -86,7 +86,18 @@ bool JvmWrapper::bootstrapClassLoader(JNIEnv* env) {
 
     // Get the ClassLoader from the Minecraft class
     jclass clsClass = env->FindClass("java/lang/Class");
+    if (!clsClass) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        env->DeleteLocalRef(mcClass);
+        return false;
+    }
     jmethodID getClassLoader = env->GetMethodID(clsClass, "getClassLoader", "()Ljava/lang/ClassLoader;");
+    if (!getClassLoader) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        env->DeleteLocalRef(clsClass);
+        env->DeleteLocalRef(mcClass);
+        return false;
+    }
     jobject loader = env->CallObjectMethod(mcClass, getClassLoader);
     
     if (loader && !env->ExceptionCheck()) {
@@ -120,16 +131,18 @@ bool JvmWrapper::bootstrapClassLoader(JNIEnv* env) {
 
 void JvmWrapper::shutdown() {
     JNIEnv* env = getEnv();
-    if (env) {
+    {
         std::lock_guard<std::mutex> lock(s_cacheMutex);
-        for (auto& [name, cls] : s_classCache) {
-            if (cls) env->DeleteGlobalRef(cls);
+        if (env) {
+            for (auto& [name, cls] : s_classCache) {
+                if (cls) env->DeleteGlobalRef(cls);
+            }
+            if (s_classLoader) env->DeleteGlobalRef(s_classLoader);
         }
-        if (s_classLoader) env->DeleteGlobalRef(s_classLoader);
+        s_classCache.clear();
+        s_classLoader = nullptr;
+        s_loadClass = nullptr;
     }
-    s_classCache.clear();
-    s_classLoader = nullptr;
-    s_loadClass = nullptr;
 
     if (s_vm) s_vm->DetachCurrentThread();
     s_vm = nullptr;

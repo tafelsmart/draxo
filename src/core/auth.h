@@ -44,7 +44,7 @@ std::string getHWID();
 // Validate a license key against the current machine's HWID
 bool validateKey(const std::string& key);
 
-// Debug: extract the HWID prefix the key was generated for (24 hex chars)
+// Debug: extract the HWID fingerprint the key was generated for (16 hex chars)
 // Returns "" if the key is malformed. Used by the menu for live match preview.
 std::string getKeyHWID(const std::string& key);
 

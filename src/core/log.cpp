@@ -20,8 +20,7 @@ void Log::init() {
 
     // Log-Datei NEBEN der DLL (draxo_client.log), Pfad relativ zur DLL auflösen
     wchar_t path[MAX_PATH] = {};
-    HMODULE self = GetModuleHandleW(L"draxo.dll");
-    if (!self) self = GetModuleHandleW(L"null.dll");  // fallback alter Name
+    HMODULE self = draxoModuleHandle();
     if (self) {
         DWORD n = GetModuleFileNameW(self, path, MAX_PATH);
         if (n) {

@@ -64,21 +64,24 @@ struct EncryptedString {
 // STR("text") → std::string (decrypted once, cached in thread-safe static)
 #define STR(s) ([]{ \
     static constexpr auto e = strcrypt::EncryptedString(s); \
-    static std::string cached; \
-    if (cached.empty()) { \
+    static const std::string cached = []() { \
         char buf[sizeof(s)]; \
         e.decrypt(buf); \
-        cached = buf; \
-    } \
+        return std::string(buf); \
+    }(); \
     return cached; \
 }())
 
-// STR_C("text") → const char* (decrypted once, cached)
+// STR_C("text") → const char* (decrypted once, cached thread-safely)
 #define STR_C(s) ([]{ \
     static constexpr auto e = strcrypt::EncryptedString(s); \
-    static char buf[sizeof(s)] = {}; \
-    if (buf[0] == 0) e.decrypt(buf); \
-    return buf; \
+    struct Decrypted { char buf[sizeof(s)]; }; \
+    static const Decrypted cached = []() { \
+        Decrypted d{}; \
+        e.decrypt(d.buf); \
+        return d; \
+    }(); \
+    return static_cast<const char*>(cached.buf); \
 }())
 
 // STR_DIRECT(s, buf) — decrypt directly into a caller-provided buffer

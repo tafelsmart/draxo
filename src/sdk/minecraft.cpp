@@ -15,7 +15,8 @@ bool CMinecraft::initIDs() {
     // ── Try to find the static 'instance' field directly ────────────
     // In Forge 1.21.1, the singleton may be stored in a field called 'instance'
     JNIEnv* env = JvmWrapper::getEnv();
-    if (env) {
+    if (!env) return false;
+    {
         // Try common field names for the singleton
         const char* fieldNames[] = { Mappings::MC_instance, "INSTANCE" };
         for (auto fname : fieldNames) {
@@ -404,16 +405,19 @@ CMinecraft::CameraData CMinecraft::getCameraData() {
             jobject pos = env->GetObjectField(camera, s_camPosition);
             if (pos && !env->ExceptionCheck()) {
                 jclass v3c = env->GetObjectClass(pos);
-                jfieldID fx = env->GetFieldID(v3c, Mappings::Vec3_x, Mappings::Vec3_D_Sig);
-                jfieldID fy = env->GetFieldID(v3c, Mappings::Vec3_y, Mappings::Vec3_D_Sig);
-                jfieldID fz = env->GetFieldID(v3c, Mappings::Vec3_z, Mappings::Vec3_D_Sig);
+                jfieldID fx = v3c ? env->GetFieldID(v3c, Mappings::Vec3_x, Mappings::Vec3_D_Sig) : nullptr;
+                if (env->ExceptionCheck()) { env->ExceptionClear(); fx = nullptr; }
+                jfieldID fy = (v3c && fx) ? env->GetFieldID(v3c, Mappings::Vec3_y, Mappings::Vec3_D_Sig) : nullptr;
+                if (env->ExceptionCheck()) { env->ExceptionClear(); fy = nullptr; }
+                jfieldID fz = (v3c && fy) ? env->GetFieldID(v3c, Mappings::Vec3_z, Mappings::Vec3_D_Sig) : nullptr;
+                if (env->ExceptionCheck()) { env->ExceptionClear(); fz = nullptr; }
                 if (fx && fy && fz) {
                     data.x = env->GetDoubleField(pos, fx);
                     data.y = env->GetDoubleField(pos, fy);
                     data.z = env->GetDoubleField(pos, fz);
                 }
                 if (env->ExceptionCheck()) env->ExceptionClear();
-                env->DeleteLocalRef(v3c);
+                if (v3c) env->DeleteLocalRef(v3c);
                 env->DeleteLocalRef(pos);
             }
             if (env->ExceptionCheck()) env->ExceptionClear();

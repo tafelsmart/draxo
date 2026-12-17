@@ -1,6 +1,8 @@
 #pragma once
 #include <Windows.h>
+#include <array>
 #include <cstdint>
+#include <iterator>
 
 /*
  * INTEGRITY - DLL Tamper Detection
@@ -37,17 +39,16 @@ inline volatile HMODULE g_ourModule = nullptr;
 
 // ── CRC32 (standard polynomial, table-driven, computed once) ────────
 inline uint32_t crc32(const uint8_t* data, size_t len) {
-    static uint32_t table[256] = {};
-    static bool tableReady = false;
-    if (!tableReady) {
+    static const auto table = []() {
+        uint32_t t[256];
         for (int i = 0; i < 256; i++) {
             uint32_t crc = (uint32_t)i;
             for (int j = 0; j < 8; j++)
                 crc = (crc & 1) ? (0xEDB88320U ^ (crc >> 1)) : (crc >> 1);
-            table[i] = crc;
+            t[i] = crc;
         }
-        tableReady = true;
-    }
+        return std::array<uint32_t, 256>(std::begin(t), std::end(t));
+    }();
     uint32_t crc = 0xFFFFFFFF;
     for (size_t i = 0; i < len; ++i)
         crc = table[(crc ^ data[i]) & 0xFF] ^ (crc >> 8);
@@ -90,9 +91,14 @@ inline bool check() {
     }
     CloseHandle(hFile);
 
-    // Parse PE to find .text section
+    // Parse PE to find .text section (bounds-checked against file size)
+    if (fileSize < sizeof(IMAGE_DOS_HEADER)) {
+        VirtualFree(buffer, 0, MEM_RELEASE);
+        return false;
+    }
     PIMAGE_DOS_HEADER dos = (PIMAGE_DOS_HEADER)buffer;
-    if (dos->e_magic != IMAGE_DOS_SIGNATURE) {
+    if (dos->e_magic != IMAGE_DOS_SIGNATURE || dos->e_lfanew <= 0 ||
+        (size_t)dos->e_lfanew + sizeof(IMAGE_NT_HEADERS) > fileSize) {
         VirtualFree(buffer, 0, MEM_RELEASE);
         return false;
     }
@@ -106,6 +112,11 @@ inline bool check() {
     // Find .text section
     WORD numSections = nt->FileHeader.NumberOfSections;
     PIMAGE_SECTION_HEADER sec = IMAGE_FIRST_SECTION(nt);
+    size_t secTableBytes = (size_t)numSections * sizeof(IMAGE_SECTION_HEADER);
+    if ((BYTE*)sec + secTableBytes > buffer + fileSize) {
+        VirtualFree(buffer, 0, MEM_RELEASE);
+        return false;
+    }
     PIMAGE_SECTION_HEADER textSec = nullptr;
 
     for (WORD i = 0; i < numSections; i++) {
@@ -115,7 +126,9 @@ inline bool check() {
         }
     }
 
-    if (!textSec) {
+    if (!textSec ||
+        (size_t)textSec->PointerToRawData > fileSize ||
+        (size_t)textSec->SizeOfRawData > fileSize - textSec->PointerToRawData) {
         VirtualFree(buffer, 0, MEM_RELEASE);
         return false;
     }
@@ -134,7 +147,7 @@ inline bool check() {
     // Sentinel still has magic values = build step skipped -> allow
     const uint64_t M1 = 0xD7A0D7D0D7A0D7D0ULL;
     const uint64_t M2 = 0xD7D0D7A0D7D0D7A0ULL;
-    if (s1 == M1 || s2 == M2)
+    if (s1 == M1 && s2 == M2)
         return true;
 
     uint32_t h1 = (uint32_t)(s1 & 0xFFFFFFFF);

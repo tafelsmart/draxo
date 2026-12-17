@@ -74,6 +74,7 @@ std::vector<CEntity> CWorld::getAllEntities(jobject worldObj) {
     }
 
     while (env->CallBooleanMethod(iterator, s_hasNext)) {
+        if (JvmWrapper::checkException()) break; // iterator throws -> stop
         jobject entity = env->CallObjectMethod(iterator, s_next);
         if (entity && !JvmWrapper::checkException()) {
             result.emplace_back(entity);

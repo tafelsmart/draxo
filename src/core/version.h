@@ -12,7 +12,12 @@ inline std::string draxoVersion() {
 
     // Get DLL directory
     wchar_t path[MAX_PATH];
-    HMODULE self = GetModuleHandleW(L"draxo.dll");
+    HMODULE self = nullptr;
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                            GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                            reinterpret_cast<LPCWSTR>(&draxoVersion), &self) || !self) {
+        self = GetModuleHandleW(L"draxo.dll");
+    }
     if (!self) { s_version = "v1.0"; return s_version; }
     DWORD n = GetModuleFileNameW(self, path, MAX_PATH);
     if (!n) { s_version = "v1.0"; return s_version; }

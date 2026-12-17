@@ -40,8 +40,9 @@ namespace Cursor {
         if (!GetCursorPos(&pt)) return;
 
         // HWND cachen statt jeden Frame FindWindowA (Fenster-Enumeration).
-        static HWND s_hwnd = FindWindowA("GLFW30", nullptr);
-        if (!s_hwnd) s_hwnd = FindWindowA("GLFW30", nullptr);
+        static HWND s_hwnd = nullptr;
+        if (!s_hwnd || !IsWindow(s_hwnd))
+            s_hwnd = FindWindowA("GLFW30", nullptr);
         if (!s_hwnd) return;
         RECT rc;
         if (!GetClientRect(s_hwnd, &rc) || rc.right <= 0 || rc.bottom <= 0) return;

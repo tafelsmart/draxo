@@ -10,7 +10,7 @@ static std::string s_currentLang = "en";
 
 static std::string langDir() {
     wchar_t path[MAX_PATH] = {};
-    HMODULE self = GetModuleHandleW(L"draxo.dll");
+    HMODULE self = draxoModuleHandle();
     if (!self) return "assets/lang/";
     DWORD n = GetModuleFileNameW(self, path, MAX_PATH);
     std::wstring wpath(path, n);

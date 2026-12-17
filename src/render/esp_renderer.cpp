@@ -167,6 +167,8 @@ bool EspRenderer::tracerToScreen(double x, double y, double z, ImVec2& out) {
     // First try the normal projection
     if (worldToScreen(x, y, z, out)) return true;
 
+    if (s_screenW <= 0 || s_screenH <= 0) return false;
+
     // Behind camera — compute the relative yaw/pitch and extend to screen edge
     double dx = x - s_camX;
     double dy = y - s_camY;
@@ -183,6 +185,7 @@ bool EspRenderer::tracerToScreen(double x, double y, double z, ImVec2& out) {
 
     // Screen-space direction using FOV
     double fovH = s_fov * (M_PI / 180.0);
+    if (!(fovH > 0.01)) return false;
     double fovV = fovH * ((double)s_screenH / (double)std::max(s_screenW, 1));
     double tanH = std::tan(fovH / 2.0);
     double tanV = std::tan(fovV / 2.0);

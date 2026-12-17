@@ -87,8 +87,12 @@ bool isAuthorized() {
     if (_s2 == MAGIC) c++;
     // Require at least 2 of 3
     bool ok = (c >= 2);
-    // Self-heal: if any slot disagrees, re-lock everything
-    if (!ok || c < 3) _setAuth(false);
+    // Self-heal: restore a single damaged slot, lock on real loss
+    if (ok) {
+        if (c < 3) _setAuth(true);
+    } else {
+        _setAuth(false);
+    }
     return ok;
 }
 
@@ -443,7 +447,7 @@ bool check(){
 
  std::string k=getStoredKey();
  if(k.empty()){
-  printf(STR_C("[Draxo] AUTH: No key - locked\\n"));
+  printf(STR_C("[Draxo] AUTH: No key - locked\n"));
   _setAuth(false);
   return false;
  }
@@ -454,12 +458,12 @@ bool check(){
    _setAuth(false);
    return false;
   }
-  printf(STR_C("[Draxo] AUTH: Valid (expires: %s)\\n"),getExpiryString(k).c_str());
+  printf(STR_C("[Draxo] AUTH: Valid (expires: %s)\n"),getExpiryString(k).c_str());
   _setAuth(true);
   return true;
  }
 
- printf(STR_C("[Draxo] AUTH: INVALID\\n"));
+ printf(STR_C("[Draxo] AUTH: INVALID\n"));
  _setAuth(false);
  return false;
 }

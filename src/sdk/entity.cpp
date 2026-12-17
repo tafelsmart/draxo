@@ -132,37 +132,42 @@ bool CEntity::initIDs() {
 
 double CEntity::getX() const {
     if (!m_obj || !s_getX) return 0.0;
-    return JvmWrapper::getEnv()->CallDoubleMethod(m_obj, s_getX);
+    JNIEnv* env = JvmWrapper::getEnv();
+    return env ? env->CallDoubleMethod(m_obj, s_getX) : 0.0;
 }
 
 double CEntity::getY() const {
     if (!m_obj || !s_getY) return 0.0;
-    return JvmWrapper::getEnv()->CallDoubleMethod(m_obj, s_getY);
+    JNIEnv* env = JvmWrapper::getEnv();
+    return env ? env->CallDoubleMethod(m_obj, s_getY) : 0.0;
 }
 
 double CEntity::getZ() const {
     if (!m_obj || !s_getZ) return 0.0;
-    return JvmWrapper::getEnv()->CallDoubleMethod(m_obj, s_getZ);
+    JNIEnv* env = JvmWrapper::getEnv();
+    return env ? env->CallDoubleMethod(m_obj, s_getZ) : 0.0;
 }
 
 float CEntity::getYaw() const {
     if (!m_obj || !s_getYRot) return 0.0f;
-    return JvmWrapper::getEnv()->CallFloatMethod(m_obj, s_getYRot);
+    JNIEnv* env = JvmWrapper::getEnv();
+    return env ? env->CallFloatMethod(m_obj, s_getYRot) : 0.0f;
 }
 
 float CEntity::getPitch() const {
     if (!m_obj || !s_getXRot) return 0.0f;
-    return JvmWrapper::getEnv()->CallFloatMethod(m_obj, s_getXRot);
+    JNIEnv* env = JvmWrapper::getEnv();
+    return env ? env->CallFloatMethod(m_obj, s_getXRot) : 0.0f;
 }
 
 void CEntity::setYaw(float yaw) {
     if (!m_obj || !s_setYRot) return;
-    JvmWrapper::getEnv()->CallVoidMethod(m_obj, s_setYRot, yaw);
+    if (JNIEnv* env = JvmWrapper::getEnv()) env->CallVoidMethod(m_obj, s_setYRot, yaw);
 }
 
 void CEntity::setPitch(float pitch) {
     if (!m_obj || !s_setXRot) return;
-    JvmWrapper::getEnv()->CallVoidMethod(m_obj, s_setXRot, pitch);
+    if (JNIEnv* env = JvmWrapper::getEnv()) env->CallVoidMethod(m_obj, s_setXRot, pitch);
 }
 
 bool CEntity::isAlive() const {
@@ -203,26 +208,29 @@ bool CEntity::isMinecartChest() const {
 
 int CEntity::getId() const {
     if (!m_obj || !s_getId) return -1;
-    return JvmWrapper::getEnv()->CallIntMethod(m_obj, s_getId);
+    JNIEnv* env = JvmWrapper::getEnv();
+    return env ? env->CallIntMethod(m_obj, s_getId) : -1;
 }
 
 float CEntity::getHealth() const {
-    if (!m_obj || !s_getHealth) return 0.0f;
+    if (!m_obj || !s_getHealth || !s_livingClass) return 0.0f;
     JNIEnv* env = JvmWrapper::getEnv();
+    if (!env) return 0.0f;
     // LivingEntity check
     if (!env->IsInstanceOf(m_obj, s_livingClass)) return 0.0f;
     return env->CallFloatMethod(m_obj, s_getHealth);
 }
 
 float CEntity::getMaxHealth() const {
-    if (!m_obj || !s_getMaxHealth) return 0.0f;
+    if (!m_obj || !s_getMaxHealth || !s_livingClass) return 0.0f;
     JNIEnv* env = JvmWrapper::getEnv();
+    if (!env) return 0.0f;
     if (!env->IsInstanceOf(m_obj, s_livingClass)) return 0.0f;
     return env->CallFloatMethod(m_obj, s_getMaxHealth);
 }
 
 int CEntity::getHurtTime() const {
-    if (!m_obj || !s_hurtTime) return 0;
+    if (!m_obj || !s_hurtTime || !s_livingClass) return 0;
     JNIEnv* env = JvmWrapper::getEnv();
     if (!env) return 0;
     if (!env->IsInstanceOf(m_obj, s_livingClass)) return 0;
@@ -233,42 +241,46 @@ int CEntity::getHurtTime() const {
 
 bool CEntity::isOnGround() const {
     if (!m_obj || !s_onGround) return false;
-    return JvmWrapper::getEnv()->GetBooleanField(m_obj, s_onGround) == JNI_TRUE;
+    JNIEnv* env = JvmWrapper::getEnv();
+    return env && env->GetBooleanField(m_obj, s_onGround) == JNI_TRUE;
 }
 
 void CEntity::setOnGround(bool onGround) {
     if (!m_obj || !s_onGround) return;
-    JvmWrapper::getEnv()->SetBooleanField(m_obj, s_onGround, onGround ? JNI_TRUE : JNI_FALSE);
+    if (JNIEnv* env = JvmWrapper::getEnv())
+        env->SetBooleanField(m_obj, s_onGround, onGround ? JNI_TRUE : JNI_FALSE);
 }
 
 bool CEntity::horizontalCollision() const {
     if (!m_obj || !s_horizontalCollision) return false;
-    return JvmWrapper::getEnv()->GetBooleanField(m_obj, s_horizontalCollision) == JNI_TRUE;
+    JNIEnv* env = JvmWrapper::getEnv();
+    return env && env->GetBooleanField(m_obj, s_horizontalCollision) == JNI_TRUE;
 }
 
 bool CEntity::isShiftKeyDown() const {
     if (!m_obj || !s_isShiftKeyDown) return false;
-    return JvmWrapper::getEnv()->CallBooleanMethod(m_obj, s_isShiftKeyDown) == JNI_TRUE;
+    JNIEnv* env = JvmWrapper::getEnv();
+    return env && env->CallBooleanMethod(m_obj, s_isShiftKeyDown) == JNI_TRUE;
 }
 
 bool CEntity::isJumping() const {
-    if (!m_obj || !s_jumping) return false;
+    if (!m_obj || !s_jumping || !s_livingClass) return false;
     JNIEnv* env = JvmWrapper::getEnv();
-    if (!env->IsInstanceOf(m_obj, s_livingClass)) return false;
+    if (!env || !env->IsInstanceOf(m_obj, s_livingClass)) return false;
     return env->GetBooleanField(m_obj, s_jumping) == JNI_TRUE;
 }
 
 void CEntity::setJumping(bool jumping) {
-    if (!m_obj || !s_jumping) return;
+    if (!m_obj || !s_jumping || !s_livingClass) return;
     JNIEnv* env = JvmWrapper::getEnv();
-    if (!env->IsInstanceOf(m_obj, s_livingClass)) return;
+    if (!env || !env->IsInstanceOf(m_obj, s_livingClass)) return;
     env->SetBooleanField(m_obj, s_jumping, jumping ? JNI_TRUE : JNI_FALSE);
 }
 
 void CEntity::setDiscardFriction(bool discard) {
-    if (!m_obj || !s_discardFriction) return;
+    if (!m_obj || !s_discardFriction || !s_livingClass) return;
     JNIEnv* env = JvmWrapper::getEnv();
-    if (!env->IsInstanceOf(m_obj, s_livingClass)) return;
+    if (!env || !env->IsInstanceOf(m_obj, s_livingClass)) return;
     env->SetBooleanField(m_obj, s_discardFriction, discard ? JNI_TRUE : JNI_FALSE);
 }
 
@@ -276,6 +288,7 @@ std::string CEntity::getName() const {
     if (!m_obj || (!s_getName && !s_getScoreboardName)) return "Unknown";
 
     JNIEnv* env = JvmWrapper::getEnv();
+    if (!env) return "Unknown";
     std::string result = "";
 
     // Try Component.getString() first
@@ -339,6 +352,7 @@ CEntity::AABB CEntity::getBoundingBox() const {
     if (!m_obj || !s_getBBox) return result;
 
     JNIEnv* env = JvmWrapper::getEnv();
+    if (!env) return result;
     jobject bbox = env->CallObjectMethod(m_obj, s_getBBox);
     if (!bbox || JvmWrapper::checkException()) return result;
 
@@ -355,19 +369,22 @@ CEntity::AABB CEntity::getBoundingBox() const {
 
 bool CEntity::isInWater() const {
     if (!m_obj || !s_isInWater) return false;
-    return JvmWrapper::getEnv()->CallBooleanMethod(m_obj, s_isInWater) == JNI_TRUE;
+    JNIEnv* env = JvmWrapper::getEnv();
+    return env && env->CallBooleanMethod(m_obj, s_isInWater) == JNI_TRUE;
 }
 
 void CEntity::setGlowingTag(bool glowing) {
     if (!m_obj || !s_setSharedFlag) return;
     // 6 is the index for FLAG_GLOWING in the Entity class
-    JvmWrapper::getEnv()->CallVoidMethod(m_obj, s_setSharedFlag, 6, glowing ? JNI_TRUE : JNI_FALSE);
+    if (JNIEnv* env = JvmWrapper::getEnv())
+        env->CallVoidMethod(m_obj, s_setSharedFlag, 6, glowing ? JNI_TRUE : JNI_FALSE);
 }
 
 bool CEntity::hasGlowingTag() const {
     if (!m_obj || !s_getSharedFlag) return false;
     // 6 is the index for FLAG_GLOWING in the Entity class
-    return JvmWrapper::getEnv()->CallBooleanMethod(m_obj, s_getSharedFlag, 6) == JNI_TRUE;
+    JNIEnv* env = JvmWrapper::getEnv();
+    return env && env->CallBooleanMethod(m_obj, s_getSharedFlag, 6) == JNI_TRUE;
 }
 
 CEntity::Vec3 CEntity::getDeltaMovement() const {
@@ -375,6 +392,7 @@ CEntity::Vec3 CEntity::getDeltaMovement() const {
     if (!m_obj || !s_getDeltaMov) return result;
 
     JNIEnv* env = JvmWrapper::getEnv();
+    if (!env) return result;
     jobject vec = env->CallObjectMethod(m_obj, s_getDeltaMov);
     if (!vec || JvmWrapper::checkException()) return result;
 
@@ -390,6 +408,7 @@ void CEntity::setDeltaMovement(double x, double y, double z) {
     if (!m_obj || !s_setDeltaMov || !s_vec3Class) return;
 
     JNIEnv* env = JvmWrapper::getEnv();
+    if (!env) return;
 
     jmethodID vec3Ctor = env->GetMethodID(s_vec3Class, Mappings::Vec3_Init, Mappings::Vec3_Init_Sig);
     if (!vec3Ctor || JvmWrapper::checkException()) return;

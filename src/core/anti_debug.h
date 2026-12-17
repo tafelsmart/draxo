@@ -127,8 +127,12 @@ inline bool layer_ntGlobalFlag() {
 
     if (!peb) return false;
 
-    // NtGlobalFlag is at offset 0xBC in PEB (x64)
+    // NtGlobalFlag is at offset 0xBC in PEB (x64) and 0x68 (x86)
+    #ifdef _WIN64
     DWORD flags = *(DWORD*)((BYTE*)peb + 0xBC);
+    #else
+    DWORD flags = *(DWORD*)((BYTE*)peb + 0x68);
+    #endif
 
     // Check for heap debug flags
     return (flags & 0x70) != 0;

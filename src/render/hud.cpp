@@ -380,10 +380,14 @@ void HUD::renderTPS() {
                 if (t) {
                     if (!s_tps) {
                         jclass tC = env->GetObjectClass(t);
-                        s_tps = env->GetFieldID(tC,
-                            Mappings::Timer_msPerTick, Mappings::Timer_msPerTick_Sig);
-                        if (env->ExceptionCheck()) { env->ExceptionClear(); s_tps = nullptr; }
+                        if (tC) {
+                            s_tps = env->GetFieldID(tC,
+                                Mappings::Timer_msPerTick, Mappings::Timer_msPerTick_Sig);
+                            if (env->ExceptionCheck()) { env->ExceptionClear(); s_tps = nullptr; }
+                            env->DeleteLocalRef(tC);
+                        }
                     }
+                    if (env->ExceptionCheck()) env->ExceptionClear();
                     if (s_tps) {
                         float mspt = env->GetFloatField(t, s_tps);
                         if (mspt > 0) tps = 1000.0f / mspt;
@@ -483,6 +487,7 @@ void HUD::renderPlayerCount() {
             static jmethodID s_getServer = nullptr;
             static jfieldID s_sdList = nullptr;
             static jfieldID s_mcList = nullptr;
+            static jmethodID s_sizeMethod = nullptr;
             static bool init = false;
             if (!init) {
                 jclass mcC = env->GetObjectClass(mc);
@@ -506,17 +511,29 @@ void HUD::renderPlayerCount() {
             // Modern (1.21.2+): Minecraft.getCurrentServer().playerList
             if (s_getServer && s_sdList) {
                 jobject sd = env->CallObjectMethod(mc, s_getServer);
+                if (env->ExceptionCheck()) { env->ExceptionClear(); sd = nullptr; }
                 if (sd) {
                     plist = env->GetObjectField(sd, s_sdList);
+                    if (env->ExceptionCheck()) { env->ExceptionClear(); plist = nullptr; }
                     env->DeleteLocalRef(sd);
                 }
             }
             // Legacy (< 1.21.2): Minecraft.playerList
-            if (!plist && s_mcList) plist = env->GetObjectField(mc, s_mcList);
+            if (!plist && s_mcList) {
+                plist = env->GetObjectField(mc, s_mcList);
+                if (env->ExceptionCheck()) { env->ExceptionClear(); plist = nullptr; }
+            }
             if (plist) {
-                jclass colC = env->GetObjectClass(plist);
-                jmethodID sizeM = env->GetMethodID(colC, "size", "()I");
-                if (sizeM) count = env->CallIntMethod(plist, sizeM);
+                if (!s_sizeMethod) {
+                    jclass colC = env->GetObjectClass(plist);
+                    if (colC) {
+                        s_sizeMethod = env->GetMethodID(colC, "size", "()I");
+                        if (env->ExceptionCheck()) { env->ExceptionClear(); s_sizeMethod = nullptr; }
+                        env->DeleteLocalRef(colC);
+                    }
+                }
+                if (s_sizeMethod) count = env->CallIntMethod(plist, s_sizeMethod);
+                if (env->ExceptionCheck()) env->ExceptionClear();
                 env->DeleteLocalRef(plist);
             }
             env->DeleteLocalRef(mc);
@@ -628,9 +645,9 @@ void HUD::renderCoords() {
     float fs = 18.0f * sx;
     hudText(dl, ImVec2(p.x + 6*sx, p.y + 2*sx), txt, buf, fs);
 
-    // Direction
+    // Direction (MC yaw 0 = south, so compass heading = yaw + 180)
     const char* dirs[] = {"N","NE","E","SE","S","SW","W","NW"};
-    float yaw = fmod(fmod(cam.yaw, 360.0f) + 360.0f + 22.5f, 360.0f);
+    float yaw = fmod(fmod(cam.yaw + 180.0f, 360.0f) + 360.0f + 22.5f, 360.0f);
     if (!(yaw >= 0.0f)) yaw = 0.0f;
     int idx = ((int)(yaw / 45.0f)) % 8;
     if (idx < 0 || idx > 7) idx = 0;
@@ -662,7 +679,7 @@ void HUD::renderDirection() {
                 ((ImU32)((el->accentColor >> 24) * el->animAlpha) << 24));
 
     const char* dirs[] = {"N","NE","E","SE","S","SW","W","NW"};
-    float yaw = fmod(fmod(cam.yaw, 360.0f) + 360.0f + 22.5f, 360.0f);
+    float yaw = fmod(fmod(cam.yaw + 180.0f, 360.0f) + 360.0f + 22.5f, 360.0f);
     if (!(yaw >= 0.0f)) yaw = 0.0f;
     int idx = ((int)(yaw / 45.0f)) % 8;
     if (idx < 0 || idx > 7) idx = 0;
@@ -886,6 +903,7 @@ void HUD::render() {
     // FPS tracking
     s_frameCount++;
     auto now = std::chrono::steady_clock::now();
+    if (s_sessionStart.time_since_epoch().count() == 0) s_sessionStart = now;
     auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - s_lastFPS).count();
     if (elapsed >= 500) {
         s_realFPS = (int)(s_frameCount * 1000.0 / elapsed);

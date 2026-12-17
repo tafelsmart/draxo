@@ -132,6 +132,8 @@ void ThemeEngine::loadFromConfig() {
     s_theme.textMuted   = ImVec4(s_theme.textSecondary.x*0.7f, s_theme.textSecondary.y*0.7f, s_theme.textSecondary.z*0.7f, 1.0f);
     ImU32 bd = Config::getColor("Theme", "border", IM_COL32(76,82,100,217));
     s_theme.border = ImVec4(((bd>>0)&0xFF)/255.0f,((bd>>8)&0xFF)/255.0f,((bd>>16)&0xFF)/255.0f,((bd>>24)&0xFF)/255.0f);
+    ImU32 sep = Config::getColor("Theme", "separator", IM_COL32(102,76,165,102));
+    s_theme.separator = ImVec4(((sep>>0)&0xFF)/255.0f,((sep>>8)&0xFF)/255.0f,((sep>>16)&0xFF)/255.0f,((sep>>24)&0xFF)/255.0f);
     s_theme.blurAmount = Config::getFloat("Theme", "blurAmount", s_defaults.blurAmount);
     s_theme.glowAmount = Config::getFloat("Theme", "glowAmount", s_defaults.glowAmount);
     s_theme.shadowAmount = Config::getFloat("Theme", "shadowAmount", s_defaults.shadowAmount);

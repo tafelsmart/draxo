@@ -8,8 +8,15 @@ static HMODULE g_hModule = nullptr;
 
 static void earlyLog(const char* msg) {
     wchar_t path[MAX_PATH] = {};
-    HMODULE self = GetModuleHandleW(L"draxo.dll");
-    if (!self) self = GetModuleHandleW(NULL);
+    // Resolve our own module by address: the DLL may be loaded as
+    // draxo.dll, draxo_fabric.dll or draxo_forge.dll.
+    HMODULE self = nullptr;
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                            GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                            reinterpret_cast<LPCWSTR>(&earlyLog), &self) || !self) {
+        self = GetModuleHandleW(L"draxo.dll");
+    }
+    if (!self) self = g_hModule;
     if (self) {
         DWORD n = GetModuleFileNameW(self, path, MAX_PATH);
         if (n) {
@@ -74,8 +81,8 @@ static DWORD WINAPI InitThread(LPVOID param) {
 
 BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID reserved) {
     if (reason == DLL_PROCESS_ATTACH) {
-        earlyLog("DllMain DLL_PROCESS_ATTACH");
         g_hModule = hModule;
+        earlyLog("DllMain DLL_PROCESS_ATTACH");
         DisableThreadLibraryCalls(hModule);
         HANDLE h = CreateThread(nullptr, 0, InitThread, nullptr, 0, nullptr);
         if (h) {
