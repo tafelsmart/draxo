@@ -308,6 +308,8 @@ sync_code() {
     local repo_root="$3"
     if [[ -f "$repo_root/license_signing.py" ]]; then
         cp "$repo_root/license_signing.py" "$dst/"
+    elif [[ -f "$repo_root/launcher/license_signing.py" ]]; then
+        cp "$repo_root/launcher/license_signing.py" "$dst/"
     fi
 }
 

@@ -139,8 +139,8 @@ function status(storedHwid, last) {
       { name: "Letzter Key", value: "`" + last.preview + "…`", inline: true },
       {
         name: "Gültig bis",
-        value: (last.expiresAt
-          ? new Date(last.expiresAt * 1000)
+        value: (last.expires_at
+          ? new Date(last.expires_at * 1000)
               .toISOString()
               .replace("T", " ")
               .slice(0, 16) + " UTC"

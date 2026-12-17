@@ -200,7 +200,7 @@ async function handleHelp() {
  */
 async function handlePing() {
   const started = Date.now();
-  const healthy = await mint.lookup("0").then((r) => r !== undefined);
+  const healthy = await mint.lookup("0").then((r) => Boolean(r && r.ok));
   const ms = Date.now() - started;
   return ephemeral({
     embeds: [

@@ -191,6 +191,10 @@ async def run() -> int:
         return 2
 
     db_path = config.db_path
+    try:
+        db_path.parent.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass
     if not os.access(db_path.parent, os.W_OK):
         print(
             f"Kein Schreibrecht für {db_path.parent} — der Benutzer des systemd-Dienstes "

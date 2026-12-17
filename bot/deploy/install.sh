@@ -64,8 +64,15 @@ done
 # liegt im Repo eine Ebene hoeher als der Bot. Ohne sie kann der Bot keine
 # Grants ausstellen — der Pfad-Fallback in draxo_bot/signing.py findet sie
 # auf dem Server sonst nicht.
-[[ -f "$REPO_ROOT/license_signing.py" ]] || die "license_signing.py fehlt im Repo."
-cp "$REPO_ROOT/license_signing.py" "$INSTALL_DIR/"
+LICENSE_SIGNING=""
+for candidate in "$REPO_ROOT/license_signing.py" "$REPO_ROOT/launcher/license_signing.py"; do
+    if [[ -f "$candidate" ]]; then
+        LICENSE_SIGNING="$candidate"
+        break
+    fi
+done
+[[ -n "$LICENSE_SIGNING" ]] || die "license_signing.py fehlt im Repo."
+cp "$LICENSE_SIGNING" "$INSTALL_DIR/"
 ok "license_signing.py installiert"
 cp "$REPO_ROOT/bot/deploy/draxo-bot.service" /etc/systemd/system/draxo-bot.service
 chown -R "$SERVICE_USER:$SERVICE_USER" "$INSTALL_DIR"

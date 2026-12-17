@@ -65,7 +65,7 @@ const out = {
   noHwid: shape(embeds.noHwid()),
   help: shape(embeds.help()),
   statusWithKey: shape(embeds.status(hwid, {
-    exists: true, preview: "abcdef012345", expiresAt: expiry, expired: false,
+    exists: true, preview: "abcdef012345", expires_at: expiry, expired: false,
   })),
   statusWithout: shape(embeds.status("", null)),
   masked: embeds.maskHwid(hwid),

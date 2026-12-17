@@ -94,13 +94,14 @@ class Store:
     def next_quota_reset(self, user_id: int, window: int, per_day: int) -> int:
         """Unix-Zeitpunkt, zu dem wieder ein Key möglich ist (0 = sofort)."""
         now = int(time.time())
-        used = self.issued_since(user_id, now - window * 86400)
+        since = now - window * 86400
+        used = self.issued_since(user_id, since)
         if used < per_day:
             return 0
         row = self._db.execute(
-            "SELECT created_at FROM grants WHERE user_id = ? "
+            "SELECT created_at FROM grants WHERE user_id = ? AND created_at >= ? "
             "ORDER BY created_at ASC LIMIT 1",
-            (user_id,),
+            (user_id, since),
         ).fetchone()
         if row is None:
             return 0

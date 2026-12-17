@@ -2,7 +2,7 @@ import os, shutil, subprocess, sys, time
 from datetime import datetime
 from pathlib import Path
 
-WORKDIR = Path(__file__).resolve().parent
+WORKDIR = Path(__file__).resolve().parent.parent
 BUILD_SCRIPT = WORKDIR / "tools" / "vanilla_builder.py"
 MINECRAFT_DIR = Path(os.environ.get("APPDATA", "")) / ".minecraft"
 CLIENT_LOG = WORKDIR / "build" / "vanilla" / "Release" / "draxo_client.log"

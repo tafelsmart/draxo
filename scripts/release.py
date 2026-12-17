@@ -52,14 +52,14 @@ try:
 except Exception:  # noqa: BLE001
     pass
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parent.parent
 VERSION_FILE = BASE_DIR / "VERSION"
 SPEC_FILE = BASE_DIR / "draxo_launcher.spec"
 DIST_DIR = BASE_DIR / "dist"
 OUTPUT_EXE = DIST_DIR / "DraxoLauncher.exe"
-VERSION_JSON = BASE_DIR / "version.json"
+VERSION_JSON = BASE_DIR / "website" / "version.json"
 
-GITHUB_REPO = "batotomato/draxo"
+GITHUB_REPO = "tafelsmart/draxo"
 GITHUB_PAGES_BASE = "https://draxo.netlify.app"
 DISCORD_COLOR = 0x8B5CF6  # Draxo-Lila
 DISCORD_WEBHOOK_ENV = "DRAXO_DISCORD_WEBHOOK"
@@ -270,8 +270,8 @@ def _load_webhook_url() -> Optional[str]:
 
 
 def _latest_changelog_entry(version: str) -> Optional[dict]:
-    """Findet den Changelog-Eintrag der Version in netlify/version.json."""
-    path = BASE_DIR / "netlify" / "version.json"
+    """Findet den Changelog-Eintrag der Version in website/version.json."""
+    path = BASE_DIR / "website" / "version.json"
     if not path.exists():
         return None
     try:

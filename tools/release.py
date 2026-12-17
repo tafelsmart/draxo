@@ -43,11 +43,11 @@ from datetime import date
 from pathlib import Path
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
-NETLIFY_DIR = PROJECT_DIR / "netlify"
+NETLIFY_DIR = PROJECT_DIR / "website"
 VERSION_JSON = NETLIFY_DIR / "version.json"
 LAUNCHER_EXE = NETLIFY_DIR / "DraxoLauncher.exe"
 SITE_URL = "https://draxo.netlify.app"
-GITHUB_OWNER = "batotomato"
+GITHUB_OWNER = "tafelsmart"
 GITHUB_REPO = "draxo"
 GITHUB_TAG_PREFIX = "v"  # releases are tagged v<version>
 
@@ -122,7 +122,7 @@ def bump_version(exe_path: Path, version: str, notes: str, title: str) -> None:
     old_version = data.get("version", "0.0.0")
 
     # 1. Copy the new .exe into netlify/
-    print(f"[1/3] Copying {exe_path.name} -> netlify/DraxoLauncher.exe")
+    print(f"[1/3] Copying {exe_path.name} -> website/DraxoLauncher.exe")
     shutil.copy2(exe_path, LAUNCHER_EXE)
     size_kb = LAUNCHER_EXE.stat().st_size / 1024
     print(f"      OK ({size_kb:.0f} KB)")
@@ -152,8 +152,8 @@ def bump_version(exe_path: Path, version: str, notes: str, title: str) -> None:
     # 3. Summary
     print(f"[3/3] Release ready - {version}")
     print()
-    print("  UPLOAD THESE TO NETLIFY (drag & drop netlify/ folder):")
-    print(f"    netlify/version.json   (only ~1 KB -> barely uses credits)")
+    print("  UPLOAD THESE TO NETLIFY (drag & drop website/ folder):")
+    print(f"    website/version.json   (only ~1 KB -> barely uses credits)")
     print()
     if data.get("mirrors"):
         print("  Bootstrappers download from these FREE mirrors (no Netlify credits):")

@@ -43,7 +43,18 @@ async def cmd_key(interaction: discord.Interaction, hwid: str | None = None) -> 
     async def _dm(embed: discord.Embed) -> None:
         await interaction.user.send(embed=embed)
 
-    await client.grant_service.issue(interaction.user.id, target, sender=_dm)
+    token, expiry, failure = await client.grant_service.issue(
+        interaction.user.id, target, sender=_dm
+    )
+    if token is None:
+        await interaction.followup.send(
+            embed=failure or ui.error("Der Grant konnte nicht ausgestellt werden."),
+            ephemeral=True,
+        )
+        return
+    await interaction.followup.send(
+        embed=ui.key_issued(token, expiry, target), ephemeral=True
+    )
 
 
 @app_commands.command(name="hwid", description="Legt deine HWID für /key fest.")
@@ -105,7 +116,9 @@ async def cmd_status(interaction: discord.Interaction) -> None:
     )
     if row:
         expired = bool(row["expiry"]) and row["expiry"] < time.time()
-        embed.add_field(name="Letzter Key", value=f"`{row['key_preview']}…`", inline=True)
+        embed.add_field(
+            name="Letzter Key", value=f"`{row['fingerprint'][:12]}…`", inline=True
+        )
         embed.add_field(
             name="Gültig bis",
             value=relative(row["expiry"]) + (" **(abgelaufen)**" if expired else ""),
