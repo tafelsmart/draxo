@@ -45,3 +45,10 @@ void AutoRespawn::onRender() {
         m_clickDown = false;
     }
 }
+
+void AutoRespawn::onDisable() {
+    if (m_clickDown) {
+        mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0);
+        m_clickDown = false;
+    }
+}

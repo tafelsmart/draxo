@@ -205,8 +205,9 @@ public:
     }
 
     void readFromConfig() {
-        int kb = Config::getInt(m_name, "_keybind", m_keyBind);
-        if (kb) setKeyBind(kb);
+        // -1 = nothing saved yet -> keep default; 0 = explicitly unbound
+        int kb = Config::getInt(m_name, "_keybind", -1);
+        if (kb >= 0) setKeyBind(kb);
         setHidden(Config::getBool(m_name, "_hidden", m_hidden));
         setFavorite(Config::getBool(m_name, "_favorite", m_favorite));
         m_simplePreset = Config::getInt(m_name, "_simplePreset", m_simplePreset);

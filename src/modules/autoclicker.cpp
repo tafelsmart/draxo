@@ -37,8 +37,14 @@ void AutoClicker::onUpdate(JNIEnv* env) {
         }
         s_gmCls = JvmWrapper::findClass(Mappings::GameMode_Class);
         if (s_gmCls) {
-            s_gmAttack = env->GetMethodID(s_gmCls, Mappings::GameMode_attack, Mappings::GameMode_attack_Sig);
+            s_gmAttack = env->GetMethodID(s_gmCls, Mappings::GameMode_attack, Mappings::GameMode_attack_Sig_Legacy);
             if (env->ExceptionCheck()) { env->ExceptionClear(); s_gmAttack = nullptr; }
+            s_gm2Args = false;
+            if (!s_gmAttack) {
+                s_gmAttack = env->GetMethodID(s_gmCls, Mappings::GameMode_attack, Mappings::GameMode_attack_Sig);
+                if (env->ExceptionCheck()) { env->ExceptionClear(); s_gmAttack = nullptr; }
+                s_gm2Args = (s_gmAttack != nullptr);
+            }
         }
         s_handCls = JvmWrapper::findClass(Mappings::InteractionHand_Class);
         if (s_handCls) {
@@ -59,6 +65,7 @@ void AutoClicker::onUpdate(JNIEnv* env) {
         jobject mc = CMinecraft::getInstance();
         if (!mc) return;
         jobject ent = env->GetObjectField(mc, s_crosshair);
+        if (env->ExceptionCheck()) { env->ExceptionClear(); ent = nullptr; }
         bool hasTarget = ent != nullptr;
         if (ent) env->DeleteLocalRef(ent);
         env->DeleteLocalRef(mc);
@@ -95,10 +102,16 @@ void AutoClicker::onUpdate(JNIEnv* env) {
         if (target && !env->ExceptionCheck()) {
             jobject gm = env->GetObjectField(mc, s_gmField);
             if (gm && !env->ExceptionCheck()) {
-                // Real attack: MultiPlayerGameMode.attack(player, entity)
-                env->CallVoidMethod(gm, s_gmAttack, playerObj, target);
+                // Real attack: MultiPlayerGameMode.attack(player, entity) / legacy (entity)
+                if (s_gm2Args)
+                    env->CallVoidMethod(gm, s_gmAttack, playerObj, target);
+                else
+                    env->CallVoidMethod(gm, s_gmAttack, target);
                 if (env->ExceptionCheck()) env->ExceptionClear();
                 env->DeleteLocalRef(gm);
+            } else {
+                if (env->ExceptionCheck()) env->ExceptionClear();
+                if (gm) env->DeleteLocalRef(gm);
             }
 
             // Swing arm

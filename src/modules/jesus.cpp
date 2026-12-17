@@ -38,6 +38,8 @@ void Jesus::onUpdate(JNIEnv* env) {
         d.y = bounce;
         player.setDeltaMovement(d.x, d.y, d.z);
     }
-    if (!m_wasOnGround) { player.setOnGround(true); m_wasOnGround = true; }
+    // Spoof onGround every tick — the physics step resets it each tick.
+    player.setOnGround(true);
+    m_wasOnGround = true;
     env->DeleteLocalRef(playerObj);
 }

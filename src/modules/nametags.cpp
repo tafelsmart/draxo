@@ -118,6 +118,8 @@ void NameTags::onRender() {
         float health   = entity.getHealth();
         float maxHP    = entity.getMaxHealth();
         float hpRatio  = (maxHP > 0) ? (health / maxHP) : 1.0f;
+        if (hpRatio < 0.0f) hpRatio = 0.0f;
+        if (hpRatio > 1.0f) hpRatio = 1.0f;
 
         // Health suffix: "PlayerName 20"
         char line1[128];

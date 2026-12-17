@@ -37,3 +37,11 @@ void WTap::onRender() {
         m_tapPending = false;
     }
 }
+
+void WTap::onDisable() {
+    // If disabled between the key-up and the scheduled key-down, restore W.
+    if (m_tapPending) {
+        keybd_event('W', 0, 0, 0);
+        m_tapPending = false;
+    }
+}

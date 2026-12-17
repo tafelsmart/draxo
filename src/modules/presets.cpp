@@ -18,7 +18,7 @@
 bool Module::hasPresets() const {
     // COMBAT
     if (m_name == "KillAura")   return true;
-    if (m_name == "AimAssist")  return true;
+    if (m_name == "AimAssist" || m_name == "Aim Assist") return true;
     if (m_name == "Reach")      return true;
     if (m_name == "Velocity")   return true;
     if (m_name == "AntiKB")     return true;
@@ -94,9 +94,10 @@ void Module::applyPreset(const char* name) {
         m_boolSettings["ac_grimac"]          = true;
         m_boolSettings["ac_fovfalloff"]      = true;
     }
-    else if (m_name == "AimAssist") {
-        m_floatSettings["speed"]   = legit ? 4.0f  : 15.0f;
-        m_floatSettings["fov"]     = legit ? 60.0f : 180.0f;
+    else if (m_name == "AimAssist" || m_name == "Aim Assist") {
+        m_floatSettings["h_smooth"] = legit ? 4.0f  : 1.5f;
+        m_floatSettings["v_smooth"] = legit ? 4.0f  : 1.5f;
+        m_floatSettings["fov"]      = legit ? 60.0f : 180.0f;
     }
     else if (m_name == "Reach") {
         m_floatSettings["reach_distance"] = legit ? 3.15f : 4.0f;
@@ -111,12 +112,12 @@ void Module::applyPreset(const char* name) {
         m_floatSettings["vertical"]   = legit ? 80.0f : 25.0f;
     }
     else if (m_name == "AutoClicker") {
-        m_floatSettings["min_cps"] = legit ? 9.0f  : 16.0f;
-        m_floatSettings["max_cps"] = legit ? 12.0f : 20.0f;
+        m_floatSettings["cps"]        = legit ? 10.0f : 18.0f;
+        m_floatSettings["cps_jitter"] = legit ? 25.0f : 12.0f;
     }
     else if (m_name == "TriggerBot") {
-        m_floatSettings["min_delay"] = legit ? 120.0f : 50.0f;
-        m_floatSettings["max_delay"] = legit ? 180.0f : 90.0f;
+        m_floatSettings["cps"]   = legit ? 10.0f : 18.0f;
+        m_floatSettings["range"] = legit ? 4.0f  : 5.0f;
     }
     else if (m_name == "HitBoxes") {
         m_floatSettings["expand"] = legit ? 0.12f : 0.55f;
@@ -126,8 +127,7 @@ void Module::applyPreset(const char* name) {
         m_boolSettings["packet"]    = legit ? false : true;    // packet crits = more detectable
     }
     else if (m_name == "WTap") {
-        m_floatSettings["hold_ms"]   = legit ? 180.0f : 80.0f;
-        m_floatSettings["post_delay"] = legit ? 220.0f : 100.0f;
+        m_floatSettings["delay"] = legit ? 200.0f : 100.0f;
     }
 
     /* ═══════════════════════════════════════════════════════════════════
@@ -173,14 +173,17 @@ void Module::applyPreset(const char* name) {
      * ═════════════════════════════════════════════════════════════════ */
 
     else if (m_name == "ESP") {
-        m_boolSettings["players"] = true;
-        m_boolSettings["mobs"]    = legit ? false : true;
-        m_boolSettings["invis"]   = legit ? false : true;
+        m_boolSettings["draw_boxes"]  = true;
+        m_boolSettings["draw_names"]  = true;
+        m_boolSettings["draw_animals"]= legit ? false : true;
+        m_boolSettings["draw_items"]  = legit ? false : true;
+        m_boolSettings["draw_objects"]= legit ? false : true;
+        m_boolSettings["chams"]       = legit ? false : true;
     }
     else if (m_name == "Tracers") {
         m_boolSettings["players"]   = true;
         m_boolSettings["mobs"]      = legit ? false : true;
-        m_floatSettings["max_range"] = legit ? 50.0f : 200.0f;
+        m_floatSettings["range"]     = legit ? 50.0f : 200.0f;
     }
     else if (m_name == "X-Ray") {
         m_floatSettings["radius"] = legit ? 20.0f : 80.0f;
@@ -194,11 +197,10 @@ void Module::applyPreset(const char* name) {
         m_floatSettings["delay"] = legit ? 1.0f : 0.0f;
     }
     else if (m_name == "FastBreak") {
-        m_floatSettings["speed"] = legit ? 1.3f : 2.8f;
+        // FastBreak has no tunable settings; nothing to apply.
     }
     else if (m_name == "NoFall") {
-        m_boolSettings["ground_spoof"] = legit ? true  : true;
-        m_boolSettings["no_void"]      = legit ? true  : true;
+        m_boolSettings["ground_spoof"] = true;
     }
 
     /* ═══════════════════════════════════════════════════════════════════
@@ -206,9 +208,9 @@ void Module::applyPreset(const char* name) {
      * ═════════════════════════════════════════════════════════════════ */
 
     else if (m_name == "Scaffold") {
-        m_floatSettings["expand"]  = legit ? 1.0f : 3.0f;
-        m_floatSettings["delay"]   = legit ? 80.0f : 35.0f;
-        m_boolSettings["tower"]    = legit ? false : true;
+        m_floatSettings["delay_min"] = legit ? 70.0f : 35.0f;
+        m_floatSettings["delay_max"] = legit ? 140.0f : 70.0f;
+        m_boolSettings["tower"]      = legit ? false : true;
         if (m_intSettings.count("mode"))
             m_intSettings["mode"]  = legit ? 0 : 2;   // 0=Legit, 2=Rage in scaffold
     }

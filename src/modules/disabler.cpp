@@ -28,6 +28,23 @@ void Disabler::onEnable() {
     m_timerNoise.reset();
 }
 
+void Disabler::onDisable() {
+    // Restore the normal 20 TPS timer when the timer spoof is turned off.
+    if (!s_timerField || !s_tpsField) return;
+    JNIEnv* env = JvmWrapper::getEnv();
+    if (!env) return;
+    jobject mc = CMinecraft::getInstance();
+    if (!mc) return;
+    jobject timer = env->GetObjectField(mc, s_timerField);
+    if (env->ExceptionCheck()) { env->ExceptionClear(); env->DeleteLocalRef(mc); return; }
+    if (timer) {
+        env->SetFloatField(timer, s_tpsField, 50.0f);
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        env->DeleteLocalRef(timer);
+    }
+    env->DeleteLocalRef(mc);
+}
+
 void Disabler::onUpdate(JNIEnv* env) {
     if (!m_enabled) return;
 
@@ -43,15 +60,21 @@ void Disabler::onUpdate(JNIEnv* env) {
         jobject mc = CMinecraft::getInstance();
         if (mc) {
             jclass mcC = env->GetObjectClass(mc);
-            s_timerField = env->GetFieldID(mcC, Mappings::MC_timer, Mappings::MC_timer_Sig);
-            if (env->ExceptionCheck()) { env->ExceptionClear(); s_timerField = nullptr; }
+            if (mcC) {
+                s_timerField = env->GetFieldID(mcC, Mappings::MC_timer, Mappings::MC_timer_Sig);
+                if (env->ExceptionCheck()) { env->ExceptionClear(); s_timerField = nullptr; }
+                env->DeleteLocalRef(mcC);
+            }
             if (s_timerField) {
                 jobject timer = env->GetObjectField(mc, s_timerField);
                 if (timer) {
                     jclass tC = env->GetObjectClass(timer);
-                    s_tpsField = env->GetFieldID(tC, Mappings::Timer_msPerTick,
-                                                  Mappings::Timer_msPerTick_Sig);
-                    if (env->ExceptionCheck()) { env->ExceptionClear(); s_tpsField = nullptr; }
+                    if (tC) {
+                        s_tpsField = env->GetFieldID(tC, Mappings::Timer_msPerTick,
+                                                      Mappings::Timer_msPerTick_Sig);
+                        if (env->ExceptionCheck()) { env->ExceptionClear(); s_tpsField = nullptr; }
+                        env->DeleteLocalRef(tC);
+                    }
                     env->DeleteLocalRef(timer);
                 }
             }
@@ -99,9 +122,12 @@ void Disabler::onUpdate(JNIEnv* env) {
             static jmethodID s_setFlag = nullptr;
             if (!s_setFlag) {
                 jclass eC = env->GetObjectClass(p);
-                s_setFlag = env->GetMethodID(eC, Mappings::Entity_setSharedFlag,
-                                             Mappings::Entity_setSharedFlag_Sig);
-                if (env->ExceptionCheck()) { env->ExceptionClear(); s_setFlag = nullptr; }
+                if (eC) {
+                    s_setFlag = env->GetMethodID(eC, Mappings::Entity_setSharedFlag,
+                                                 Mappings::Entity_setSharedFlag_Sig);
+                    if (env->ExceptionCheck()) { env->ExceptionClear(); s_setFlag = nullptr; }
+                    env->DeleteLocalRef(eC);
+                }
             }
             if (s_setFlag) {
                 // bit 7 = flying flag, bit 8 = spectator flag

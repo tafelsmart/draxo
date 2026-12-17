@@ -57,6 +57,7 @@ void Speed::onUpdate(JNIEnv* env) {
     bool left = (GetAsyncKeyState('A') & 0x8000) != 0;
     bool right= (GetAsyncKeyState('D') & 0x8000) != 0;
     if (!fwd && !back && !left && !right) {
+        player.setDiscardFriction(false);
         env->DeleteLocalRef(playerObj); return;
     }
 

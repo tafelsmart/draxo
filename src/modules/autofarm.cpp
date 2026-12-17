@@ -31,3 +31,10 @@ void AutoFarm::onRender() {
         m_clickDown = false;
     }
 }
+
+void AutoFarm::onDisable() {
+    if (m_clickDown) {
+        mouse_event(MOUSEEVENTF_RIGHTUP, 0, 0, 0, 0);
+        m_clickDown = false;
+    }
+}

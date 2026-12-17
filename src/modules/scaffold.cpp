@@ -257,8 +257,10 @@ std::string Scaffold::stackName(JNIEnv* env, jobject stack) {
         return "";
     }
     jstring js = (jstring)env->CallObjectMethod(comp, s_compGetString);
+    env->DeleteLocalRef(comp);
     if (!js || env->ExceptionCheck()) {
         if (env->ExceptionCheck()) env->ExceptionClear();
+        if (js) env->DeleteLocalRef(js);
         return "";
     }
     std::string name = JvmWrapper::jstringToString(js);
@@ -317,6 +319,8 @@ bool Scaffold::moveStackToHotbar(JNIEnv* env, jobject playerObj, int srcIdx, int
     jobject gm = env->GetObjectField(mc, s_gmField);   // Minecraft.gameMode
     if (!gm || env->ExceptionCheck()) {
         if (env->ExceptionCheck()) env->ExceptionClear();
+        if (gm) env->DeleteLocalRef(gm);
+        env->DeleteLocalRef(mc);
         return false;
     }
 
@@ -324,20 +328,36 @@ bool Scaffold::moveStackToHotbar(JNIEnv* env, jobject playerObj, int srcIdx, int
     jobject menu = env->GetObjectField(playerObj, s_containerMenuField);
     if (!menu || env->ExceptionCheck()) {
         if (env->ExceptionCheck()) env->ExceptionClear();
+        if (menu) env->DeleteLocalRef(menu);
+        env->DeleteLocalRef(gm);
+        env->DeleteLocalRef(mc);
         return false;
     }
     jint containerId = env->GetIntField(menu, s_containerIdField);
     if (env->ExceptionCheck()) env->ExceptionClear();
-    if (containerId != 0) return false;   // e.g. chest open — don't click into it
+    if (containerId != 0) {   // e.g. chest open — don't click into it
+        env->DeleteLocalRef(menu);
+        env->DeleteLocalRef(gm);
+        env->DeleteLocalRef(mc);
+        return false;
+    }
 
     jobject swapType = env->GetStaticObjectField(s_clickTypeCls, s_swapField);
     if (!swapType || env->ExceptionCheck()) {
         if (env->ExceptionCheck()) env->ExceptionClear();
+        if (swapType) env->DeleteLocalRef(swapType);
+        env->DeleteLocalRef(menu);
+        env->DeleteLocalRef(gm);
+        env->DeleteLocalRef(mc);
         return false;
     }
 
     env->CallVoidMethod(gm, s_handleClick, containerId, (jint)srcIdx, (jint)dstHotbar, swapType, playerObj);
     if (env->ExceptionCheck()) env->ExceptionClear();
+    env->DeleteLocalRef(swapType);
+    env->DeleteLocalRef(menu);
+    env->DeleteLocalRef(gm);
+    env->DeleteLocalRef(mc);
     return true;
 }
 
@@ -355,18 +375,23 @@ bool Scaffold::blockIsAir(JNIEnv* env, int bx, int by, int bz) {
     jobject bp = env->NewObject(s_bpCls, s_bpInit, (jint)bx, (jint)by, (jint)bz);
     if (!bp || env->ExceptionCheck()) {
         if (env->ExceptionCheck()) env->ExceptionClear();
+        if (bp) env->DeleteLocalRef(bp);
+        env->DeleteLocalRef(worldObj);
         return true;
     }
     jobject state = env->CallObjectMethod(worldObj, s_getState, bp);
     if (!state || env->ExceptionCheck()) {
         if (env->ExceptionCheck()) env->ExceptionClear();
+        if (state) env->DeleteLocalRef(state);
         env->DeleteLocalRef(bp);
+        env->DeleteLocalRef(worldObj);
         return true;
     }
     jboolean air = env->CallBooleanMethod(state, s_isAir);
     if (env->ExceptionCheck()) { env->ExceptionClear(); air = JNI_TRUE; }
     env->DeleteLocalRef(state);
     env->DeleteLocalRef(bp);
+    env->DeleteLocalRef(worldObj);
     return air == JNI_TRUE;
 }
 
@@ -424,7 +449,9 @@ bool Scaffold::placeBlock() {
  * Return: true wenn der Aufruf abgesetzt wurde.
  */
 bool Scaffold::placeBlockAtJNI(JNIEnv* env, jobject playerObj, int bx, int by, int bz) {
-    if (!s_useItemOn || !s_bhrInit || !s_vec3Init || !s_dirDownField || !s_mainHandField) return false;
+    if (!s_useItemOn || !s_bhrInit || !s_vec3Init || !s_dirDownField || !s_mainHandField ||
+        !s_gmField || !s_dirCls || !s_handCls || !s_bpCls || !s_bpInit || !s_bhrCls || !s_vec3Cls)
+        return false;
 
     jobject mc = CMinecraft::getInstance();
     if (!mc || env->ExceptionCheck()) {

@@ -53,8 +53,10 @@ bool AutoFish::initJNI(JNIEnv* env) {
 
     // Entity.getDeltaMovement()
     if (!s_entCls) s_entCls = JvmWrapper::findClass(Mappings::Entity_Class);
-    if (s_entCls && !s_getDelta)
+    if (s_entCls && !s_getDelta) {
         s_getDelta = env->GetMethodID(s_entCls, Mappings::Entity_getDeltaMovement, Mappings::Entity_getDeltaMovement_Sig);
+        if (env->ExceptionCheck()) { env->ExceptionClear(); s_getDelta = nullptr; }
+    }
 
     // Entity iteration (ClientLevel.entitiesForRendering)
     if (!s_lvlCls) s_lvlCls = JvmWrapper::findClass(Mappings::ClientLevel_Class);
@@ -203,24 +205,31 @@ jobject AutoFish::findBobber(JNIEnv* env, jobject world, int playerId) {
 bool AutoFish::isBiting(JNIEnv* env, jobject bobber) {
     if (!bobber || !s_getDelta) return false;
 
-    static jclass s_vec3Cls = nullptr;
-    static jmethodID s_getY = nullptr;
+    static jfieldID s_vecFieldY = nullptr;
+    static bool s_vecTried = false;
 
     jobject delta = env->CallObjectMethod(bobber, s_getDelta);
-    if (!delta || env->ExceptionCheck()) { env->ExceptionClear(); return false; }
+    if (!delta || env->ExceptionCheck()) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        if (delta) env->DeleteLocalRef(delta);
+        return false;
+    }
 
-    if (!s_getY) {
-        jclass dc = env->GetObjectClass(delta);
-        s_getY = env->GetMethodID(dc, "y", "()D");
-        env->DeleteLocalRef(dc);
+    if (!s_vecFieldY && !s_vecTried) {
+        s_vecTried = true;
+        jclass vecCls = JvmWrapper::findClass(Mappings::Vec3_Class);
+        if (vecCls) {
+            s_vecFieldY = env->GetFieldID(vecCls, Mappings::Vec3_y, Mappings::Vec3_D_Sig);
+            if (env->ExceptionCheck()) { env->ExceptionClear(); s_vecFieldY = nullptr; }
+        }
     }
 
     bool biting = false;
-    if (s_getY) {
-        jdouble dy = env->CallDoubleMethod(delta, s_getY);
+    if (s_vecFieldY) {
+        jdouble dy = env->GetDoubleField(delta, s_vecFieldY);
         if (env->ExceptionCheck()) env->ExceptionClear();
         // A bite causes a downward spike in the bobber's motion
-        // Normal bobber: ~0.0 motionY. Bite: < -0.08 (fish pulls it under)
+        // Normal bobber: ~0.0 motionY. Bite: < -0.06 (fish pulls it under)
         biting = (dy < -0.06);
     }
 
@@ -233,8 +242,8 @@ bool AutoFish::isBiting(JNIEnv* env, jobject bobber) {
 // ═══════════════════════════════════════════════════════════════════════
 
 void AutoFish::doCast() {
-    keybd_event(VK_RBUTTON, 0, 0, 0);
-    keybd_event(VK_RBUTTON, 0, KEYEVENTF_KEYUP, 0);
+    mouse_event(MOUSEEVENTF_RIGHTDOWN, 0, 0, 0, 0);
+    mouse_event(MOUSEEVENTF_RIGHTUP, 0, 0, 0, 0);
 }
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -242,8 +251,8 @@ void AutoFish::doCast() {
 // ═══════════════════════════════════════════════════════════════════════
 
 void AutoFish::doReel() {
-    keybd_event(VK_RBUTTON, 0, 0, 0);
-    keybd_event(VK_RBUTTON, 0, KEYEVENTF_KEYUP, 0);
+    mouse_event(MOUSEEVENTF_RIGHTDOWN, 0, 0, 0, 0);
+    mouse_event(MOUSEEVENTF_RIGHTUP, 0, 0, 0, 0);
 }
 
 // ═══════════════════════════════════════════════════════════════════════

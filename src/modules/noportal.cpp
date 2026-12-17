@@ -34,8 +34,9 @@ void NoPortal::onUpdate(JNIEnv* env) {
             }
         }
     }
-    if (!s_portalTime) return;
+    if (!s_portalTime) { env->DeleteLocalRef(player); return; }
 
     env->SetIntField(player, s_portalTime, 0);
     if (env->ExceptionCheck()) env->ExceptionClear();
+    env->DeleteLocalRef(player);
 }

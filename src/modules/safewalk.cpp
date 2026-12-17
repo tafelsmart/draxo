@@ -8,6 +8,12 @@ SafeWalk::SafeWalk() : Module("SafeWalk", ModuleCategory::MOVEMENT, 0, "Prevents
     addSearchTag("bridge");
     addSearchTag("sneak");
 }
+void SafeWalk::onDisable() {
+    JNIEnv* env = JvmWrapper::getEnv();
+    if (!env) return;
+    jobject p = CMinecraft::getPlayer();
+    if (p) { CEntity pl(p); pl.setDiscardFriction(false); env->DeleteLocalRef(p); }
+}
 void SafeWalk::onUpdate(JNIEnv* env) {
     if (!m_enabled) return;
     jobject p = CMinecraft::getPlayer();

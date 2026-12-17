@@ -32,3 +32,11 @@ void AutoArmor::onRender() {
         m_clickDown = false;
     }
 }
+
+void AutoArmor::onDisable() {
+    if (m_clickDown) {
+        mouse_event(MOUSEEVENTF_RIGHTUP, 0, 0, 0, 0);
+        keybd_event(VK_SHIFT, 0, KEYEVENTF_KEYUP, 0);
+        m_clickDown = false;
+    }
+}

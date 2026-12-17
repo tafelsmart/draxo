@@ -17,6 +17,7 @@ void NoSlow::onDisable() {
     if (!env) return;
     jobject p = CMinecraft::getPlayer();
     if (p) { CEntity pl(p); pl.setDiscardFriction(false); env->DeleteLocalRef(p); }
+    m_applied = false;
 }
 
 void NoSlow::onUpdate(JNIEnv* env) {
@@ -28,6 +29,11 @@ void NoSlow::onUpdate(JNIEnv* env) {
                  (lmb && m_boolSettings["bowing"]);
     if (apply) {
         jobject p = CMinecraft::getPlayer();
-        if (p) { CEntity pl(p); pl.setDiscardFriction(true); env->DeleteLocalRef(p); }
+        if (p) { CEntity pl(p); pl.setDiscardFriction(true); env->DeleteLocalRef(p); m_applied = true; }
+    } else if (m_applied) {
+        // Reset friction once the item use ends, otherwise the player keeps sliding.
+        jobject p = CMinecraft::getPlayer();
+        if (p) { CEntity pl(p); pl.setDiscardFriction(false); env->DeleteLocalRef(p); }
+        m_applied = false;
     }
 }

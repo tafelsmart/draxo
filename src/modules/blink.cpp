@@ -11,7 +11,16 @@ Blink::Blink() : Module("Blink", ModuleCategory::EXPLOIT, 0, "Buffers your movem
 }
 
 void Blink::onEnable()  {}
-void Blink::onDisable() {}
+void Blink::onDisable() {
+    JNIEnv* env = JvmWrapper::getEnv();
+    if (!env) return;
+    jobject p = CMinecraft::getPlayer();
+    if (p) {
+        CEntity pl(p);
+        pl.setDiscardFriction(false);
+        env->DeleteLocalRef(p);
+    }
+}
 
 void Blink::onUpdate(JNIEnv* env) {
     if (!m_enabled) return;

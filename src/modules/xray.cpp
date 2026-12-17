@@ -73,10 +73,17 @@ void XRay::searchLoop() {
     jclass compCls  = JvmWrapper::findClass(Mappings::Component_Class);
     jmethodID compStr = compCls ? JvmWrapper::getMethodID(compCls, Mappings::Component_getString, Mappings::Component_getString_Sig) : nullptr;
 
-    if (!initP || !setP || !getState || !getBlock || !getName || !compStr) return;
+    if (!initP || !setP || !getState || !getBlock || !getName || !compStr) {
+        if (JavaVM* vm = JvmWrapper::getVM()) vm->DetachCurrentThread();
+        return;
+    }
 
     jobject pos = env->NewObject(mPosCls, initP, 0, 0, 0);
     jobject gRef = env->NewGlobalRef(pos); env->DeleteLocalRef(pos);
+    if (!gRef) {
+        if (JavaVM* vm = JvmWrapper::getVM()) vm->DetachCurrentThread();
+        return;
+    }
 
     while (m_running) {
         env->PushLocalFrame(256);
@@ -104,6 +111,11 @@ void XRay::searchLoop() {
         // Fetch world ONCE — doing getWorld() inside the triple loop
         // creates ~2000 leaked local refs per search pass.
         jobject world = CMinecraft::getWorld();
+        if (!world) {
+            env->PopLocalFrame(nullptr);
+            std::this_thread::sleep_for(std::chrono::milliseconds(500));
+            continue;
+        }
         int cx = (int)(cam.x), cy = (int)(cam.y), cz = (int)(cam.z);
         for (int x=cx-r; x<=cx+r && m_running; x++)
             for (int z=cz-r; z<=cz+r && m_running; z++)

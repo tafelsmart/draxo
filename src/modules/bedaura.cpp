@@ -114,8 +114,17 @@ bool BedAura::initJNI(JNIEnv* env) {
         if (!s_axeCls) s_axeCls = JvmWrapper::findClass("net/minecraft/item/AxeItem");
     }
 
+    // ItemStack helpers (Inventory.getItem returns ItemStack, not Item)
+    if (!s_stackCls) s_stackCls = JvmWrapper::findClass(Mappings::ItemStack_Class);
+    if (s_stackCls) {
+        if (!s_stackIsEmpty) s_stackIsEmpty = env->GetMethodID(s_stackCls, Mappings::ItemStack_isEmpty, Mappings::ItemStack_isEmpty_Sig);
+        if (!s_stackGetItem)  s_stackGetItem  = env->GetMethodID(s_stackCls, Mappings::ItemStack_getItem, Mappings::ItemStack_getItem_Sig);
+        if (env->ExceptionCheck()) env->ExceptionClear();
+    }
+
     return s_mcClass && s_playerFld && s_levelFld && s_gmFld && s_gmCls
-        && s_gm_start && s_bpCls && s_bpInit && s_dirUp && s_mbpInit;
+        && s_gm_start && s_bpCls && s_bpInit && s_dirUp && s_mbpInit
+        && s_stackIsEmpty && s_stackGetItem;
 }
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -158,18 +167,33 @@ int BedAura::findBestTool(JNIEnv* env, jobject player) {
     float bestScore = 0.0f;
 
     for (int slot = 0; slot < 9; slot++) {
-        jobject item = env->CallObjectMethod(inv, s_inv_getItem, (jint)slot);
-        if (!item) continue;
-        if (env->ExceptionCheck()) { env->ExceptionClear(); break; }
+        jobject stack = env->CallObjectMethod(inv, s_inv_getItem, (jint)slot);
+        if (!stack || env->ExceptionCheck()) {
+            env->ExceptionClear();
+            if (stack) env->DeleteLocalRef(stack);
+            continue;
+        }
+
+        jboolean empty = env->CallBooleanMethod(stack, s_stackIsEmpty);
+        if (env->ExceptionCheck()) { env->ExceptionClear(); empty = JNI_TRUE; }
+        if (empty) { env->DeleteLocalRef(stack); continue; }
+
+        jobject item = env->CallObjectMethod(stack, s_stackGetItem);
+        env->DeleteLocalRef(stack);
+        if (!item || env->ExceptionCheck()) {
+            env->ExceptionClear();
+            if (item) env->DeleteLocalRef(item);
+            continue;
+        }
 
         float score = 0.0f;
         if (s_axeCls && env->IsInstanceOf(item, s_axeCls))
             score = 3.0f;  // Axe — beste Wahl für Betten
         else
             score = 1.0f;  // Jedes andere Tool/Werkzeug
+        env->DeleteLocalRef(item);
 
         if (score > bestScore) { bestScore = score; bestSlot = slot; }
-        env->DeleteLocalRef(item);
     }
 
     // Switch hotbar slot if needed
@@ -243,13 +267,11 @@ void BedAura::swingArm(JNIEnv* env, jobject player) {
         }
     }
 
-    if (!s_mainHand) { env->CallVoidMethod(player, s_swingM); }  // fallback no-arg
-    else {
-        jobject hand = env->GetStaticObjectField(s_handCls, s_mainHand);
-        if (hand) {
-            env->CallVoidMethod(player, s_swingM, hand);
-            env->DeleteLocalRef(hand);
-        }
+    if (!s_mainHand) return;  // cannot call swing(InteractionHand) without the enum
+    jobject hand = env->GetStaticObjectField(s_handCls, s_mainHand);
+    if (hand) {
+        env->CallVoidMethod(player, s_swingM, hand);
+        env->DeleteLocalRef(hand);
     }
     if (env->ExceptionCheck()) env->ExceptionClear();
 }
@@ -318,16 +340,14 @@ void BedAura::onUpdate(JNIEnv* env) {
                 float dist = std::sqrt(dxf * dxf + dyf * dyf + dzf * dzf);
                 if (dist > range) continue;
 
-                // FOV check
-                float yawTo   = std::atan2(dzf, dxf) * 180.0f / 3.14159f;
+                // FOV check (atan2 gives +90 deg offset vs Minecraft yaw)
+                float yawTo   = std::atan2(dzf, dxf) * 180.0f / 3.14159f - 90.0f;
                 float yawDiff = std::abs(camYaw - yawTo);
                 if (yawDiff > 180.0f) yawDiff = 360.0f - yawDiff;
                 if (yawDiff > fov / 2.0f) continue;
 
-                // Block check
+                // Block check (a bed occupies one block; the other half is adjacent)
                 if (!isValidBedPos(env, world, bx, by, bz)) continue;
-                // Check the block above too (beds are 2 blocks tall)
-                if (!isValidBedPos(env, world, bx, by + 1, bz)) continue;
 
                 if (dist < bestDist) {
                     bestDist = dist;

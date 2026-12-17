@@ -41,7 +41,7 @@ void FullBright::setGamma(JNIEnv* env, double value) {
             if (env->ExceptionCheck()) { env->ExceptionClear(); s_optGamma = nullptr; }
         }
         if (s_optGamma) {
-            jclass optInstCls = JvmWrapper::findClass("net/minecraft/client/OptionInstance");
+            jclass optInstCls = JvmWrapper::findClass(Mappings::OptionInstance_Class);
             if (optInstCls) {
                 s_setGamma = env->GetMethodID(optInstCls, "set", "(Ljava/lang/Object;)V");
                 if (env->ExceptionCheck()) { env->ExceptionClear(); s_setGamma = nullptr; }
@@ -57,9 +57,10 @@ void FullBright::setGamma(JNIEnv* env, double value) {
     if (!mc) return;
 
     jclass mcCls = env->GetObjectClass(mc);
-    jfieldID optsField = env->GetFieldID(mcCls,
-        Mappings::MC_options, Mappings::MC_options_Sig);
-    env->DeleteLocalRef(mcCls);
+    jfieldID optsField = mcCls ? env->GetFieldID(mcCls,
+        Mappings::MC_options, Mappings::MC_options_Sig) : nullptr;
+    if (env->ExceptionCheck()) { env->ExceptionClear(); optsField = nullptr; }
+    if (mcCls) env->DeleteLocalRef(mcCls);
     if (!optsField) { env->DeleteLocalRef(mc); return; }
 
     jobject opts = env->GetObjectField(mc, optsField);
@@ -73,16 +74,21 @@ void FullBright::setGamma(JNIEnv* env, double value) {
     jobject gammaOpt = env->GetObjectField(opts, s_optGamma);
     if (gammaOpt && !env->ExceptionCheck()) {
         jclass doubleCls = env->FindClass("java/lang/Double");
-        jmethodID valOf = env->GetStaticMethodID(doubleCls, "valueOf", "(D)Ljava/lang/Double;");
-        if (valOf) {
-            jobject gVal = env->CallStaticObjectMethod(doubleCls, valOf, value);
-            if (gVal && !env->ExceptionCheck()) {
-                env->CallVoidMethod(gammaOpt, s_setGamma, gVal);
-                if (env->ExceptionCheck()) env->ExceptionClear();
-                env->DeleteLocalRef(gVal);
+        if (doubleCls) {
+            jmethodID valOf = env->GetStaticMethodID(doubleCls, "valueOf", "(D)Ljava/lang/Double;");
+            if (env->ExceptionCheck()) { env->ExceptionClear(); valOf = nullptr; }
+            if (valOf) {
+                jobject gVal = env->CallStaticObjectMethod(doubleCls, valOf, value);
+                if (gVal && !env->ExceptionCheck()) {
+                    env->CallVoidMethod(gammaOpt, s_setGamma, gVal);
+                    if (env->ExceptionCheck()) env->ExceptionClear();
+                    env->DeleteLocalRef(gVal);
+                } else if (env->ExceptionCheck()) {
+                    env->ExceptionClear();
+                }
             }
+            env->DeleteLocalRef(doubleCls);
         }
-        env->DeleteLocalRef(doubleCls);
         env->DeleteLocalRef(gammaOpt);
     }
     if (env->ExceptionCheck()) env->ExceptionClear();

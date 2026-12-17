@@ -237,7 +237,7 @@ void KillAura::onUpdate(JNIEnv* env) {
     env->PushLocalFrame(256);
 
     jobject playerObj = CMinecraft::getPlayer();
-    if (!playerObj) return;
+    if (!playerObj) { env->PopLocalFrame(nullptr); return; }
     CEntity player(playerObj);
     double px = player.getX(), py = player.getY() + 1.62, pz = player.getZ();
     float pYaw = player.getYaw(), pPitch = player.getPitch();
@@ -306,7 +306,7 @@ void KillAura::onUpdate(JNIEnv* env) {
         m_hasTarget = false;
         m_lastTargetId = -1;
         m_nextAttackAt = 0;
-        env->DeleteLocalRef(playerObj);
+        env->PopLocalFrame(nullptr);
         return;
     }
 
@@ -613,7 +613,7 @@ void KillAura::onUpdate(JNIEnv* env) {
     // Watchdog: too many suspicious actions in a window = ban.
     // We limit attacks to 4 per 600ms window, spreading them naturally.
     if (m_boolSettings["ac_spread"] && !m_tickSpread.canAttack(4, 600)) {
-        env->DeleteLocalRef(playerObj);
+        env->PopLocalFrame(nullptr);
         return;  // Skip this tick — let the window cool down
     }
 
@@ -655,11 +655,11 @@ void KillAura::onUpdate(JNIEnv* env) {
     } else {
         // ── Legit: full human simulation ────────────────────────
         if (ms < m_nextAttackAt) {
-            env->DeleteLocalRef(playerObj);
+            env->PopLocalFrame(nullptr);
             return;
         }
         if (!ready) {
-            env->DeleteLocalRef(playerObj);
+            env->PopLocalFrame(nullptr);
             return;
         }
 

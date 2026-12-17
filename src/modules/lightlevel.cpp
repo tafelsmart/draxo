@@ -43,7 +43,8 @@ void LightLevel::onRender() {
     jobject pl=env->GetObjectField(mc,s_plFld);
     jobject w=env->GetObjectField(mc,s_lvlFld);
     env->DeleteLocalRef(mc);
-    if (!pl||!w) { if(pl)env->DeleteLocalRef(pl); return; }
+    if (env->ExceptionCheck()) { env->ExceptionClear(); if (pl) env->DeleteLocalRef(pl); if (w) env->DeleteLocalRef(w); return; }
+    if (!pl||!w) { if(pl)env->DeleteLocalRef(pl); if(w)env->DeleteLocalRef(w); return; }
 
     CEntity pent(pl);
     int px=(int)std::floor(pent.getX()), py=(int)std::floor(pent.getY()), pz=(int)std::floor(pent.getZ());
@@ -62,18 +63,6 @@ void LightLevel::onRender() {
             env->DeleteLocalRef(mbp);
             if (env->ExceptionCheck()){env->ExceptionClear();continue;}
             if (onlyLow&&light>7) continue;
-
-            // Only show on top of blocks (check block below is solid)
-            jobject mbp2=env->NewObject(s_mbp,s_mbpInit,(jint)bx,(jint)(by-1),(jint)bz);
-            if (!mbp2) continue;
-            static jmethodID s_isAir=nullptr; static jclass s_bs=nullptr;
-            if (!s_bs) { s_bs=JvmWrapper::findClass(Mappings::BlockState_Class);
-                if (s_bs) s_isAir=env->GetMethodID(s_bs,Mappings::BlockStateBase_isAir,Mappings::BlockStateBase_isAir_Sig); }
-            if (s_isAir) {
-                jobject st=env->CallObjectMethod(w,s_getBright,mbp2); // wrong - need getBlockState
-                // Quick: only render if block below exists
-            }
-            env->DeleteLocalRef(mbp2);
 
             ImVec2 sc;
             if (EspRenderer::worldToScreen(bx+0.5,by+0.1,bz+0.5,sc)) {

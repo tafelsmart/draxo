@@ -48,21 +48,24 @@ void ItemESP::onRender() {
     ImDrawList* dl = ImGui::GetBackgroundDrawList();
 
     // JNI cache for item name extraction
-    static jmethodID s_getItem  = nullptr;
+    static jmethodID s_entityGetItem = nullptr;  // ItemEntity.getItem() -> ItemStack
     static jmethodID s_getHover = nullptr;
     static jmethodID s_getStr   = nullptr;
     static jmethodID s_getCount = nullptr;
     static bool s_jni = false;
     if (!s_jni) {
         s_jni = true;
+        s_entityGetItem = JvmWrapper::getMethodID(
+            JvmWrapper::findClass(Mappings::ItemEntity_Class),
+            Mappings::ItemEntity_getItem, Mappings::ItemEntity_getItem_Sig);
         jclass isCls = JvmWrapper::findClass(Mappings::ItemStack_Class);
-        jclass compCls = JvmWrapper::findClass(Mappings::Component_Class);
         if (isCls) {
-            s_getItem  = env->GetMethodID(isCls, Mappings::ItemStack_getItem, Mappings::ItemStack_getItem_Sig);
-            s_getHover = env->GetMethodID(isCls, Mappings::ItemStack_getHoverName, Mappings::ItemStack_getHoverName_Sig);
-            s_getCount = env->GetMethodID(isCls, Mappings::ItemStack_getCount, Mappings::ItemStack_getCount_Sig);
+            s_getHover = JvmWrapper::getMethodID(isCls, Mappings::ItemStack_getHoverName, Mappings::ItemStack_getHoverName_Sig);
+            s_getCount = JvmWrapper::getMethodID(isCls, Mappings::ItemStack_getCount, Mappings::ItemStack_getCount_Sig);
         }
-        if (compCls) s_getStr = env->GetMethodID(compCls, Mappings::Component_getString, Mappings::Component_getString_Sig);
+        s_getStr = JvmWrapper::getMethodID(
+            JvmWrapper::findClass(Mappings::Component_Class),
+            Mappings::Component_getString, Mappings::Component_getString_Sig);
     }
 
     for (auto& entity : entities) {
@@ -83,29 +86,34 @@ void ItemESP::onRender() {
         int count = 0;
         bool isRare = false;
         if (names || distOn) {
-            jobject stack = entity.getObject();
-            if (stack && s_getItem && s_getHover && s_getStr) {
-                if (s_getCount) {
-                    count = env->CallIntMethod(stack, s_getCount);
-                    if (env->ExceptionCheck()) { env->ExceptionClear(); count = 0; }
-                }
-                jobject hover = env->CallObjectMethod(stack, s_getHover);
-                if (hover && !env->ExceptionCheck()) {
-                    jstring js = (jstring)env->CallObjectMethod(hover, s_getStr);
-                    if (js && !env->ExceptionCheck()) {
-                        const char* cp = env->GetStringUTFChars(js, nullptr);
-                        if (cp) {
-                            label = cp;
-                            // Rare items: diamond, netherite, emerald, enchanted
-                            const char* lc = label.c_str();
-                            isRare = strstr(lc, "iamond") || strstr(lc, "etherite")
-                                  || strstr(lc, "merald") || strstr(lc, "nchanted")
-                                  || strstr(lc, "olden") || strstr(lc, "§");
-                            env->ReleaseStringUTFChars(js, cp);
-                        }
-                        env->DeleteLocalRef(js);
+            jobject entityObj = entity.getObject();
+            if (entityObj && s_entityGetItem && s_getHover && s_getStr) {
+                // ItemEntity is not an ItemStack: get its ItemStack first.
+                jobject stack = env->CallObjectMethod(entityObj, s_entityGetItem);
+                if (stack && !env->ExceptionCheck()) {
+                    if (s_getCount) {
+                        count = env->CallIntMethod(stack, s_getCount);
+                        if (env->ExceptionCheck()) { env->ExceptionClear(); count = 0; }
                     }
-                    env->DeleteLocalRef(hover);
+                    jobject hover = env->CallObjectMethod(stack, s_getHover);
+                    if (hover && !env->ExceptionCheck()) {
+                        jstring js = (jstring)env->CallObjectMethod(hover, s_getStr);
+                        if (js && !env->ExceptionCheck()) {
+                            const char* cp = env->GetStringUTFChars(js, nullptr);
+                            if (cp) {
+                                label = cp;
+                                // Rare items: diamond, netherite, emerald, enchanted
+                                const char* lc = label.c_str();
+                                isRare = strstr(lc, "iamond") || strstr(lc, "etherite")
+                                      || strstr(lc, "merald") || strstr(lc, "nchanted")
+                                      || strstr(lc, "olden") || strstr(lc, "§");
+                                env->ReleaseStringUTFChars(js, cp);
+                            }
+                            env->DeleteLocalRef(js);
+                        }
+                        env->DeleteLocalRef(hover);
+                    }
+                    env->DeleteLocalRef(stack);
                 }
                 if (env->ExceptionCheck()) env->ExceptionClear();
             }

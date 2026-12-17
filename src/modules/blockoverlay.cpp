@@ -32,19 +32,9 @@ void BlockOverlay::onRender() {
 
     if (!s_init) {
         s_init = true;
-        jclass mcC = JvmWrapper::findClass(Mappings::Minecraft_Class);
-        if (mcC) {
-            s_hitFld = env->GetFieldID(mcC, "hitResult", "Lnet/minecraft/world/phys/HitResult;");
-            if (env->ExceptionCheck()) {
-                env->ExceptionClear();
-                s_hitFld = env->GetFieldID(mcC, "crosshairPickEntity", "Lnet/minecraft/world/phys/HitResult;");
-                if (env->ExceptionCheck()) {
-                    env->ExceptionClear();
-                    s_hitFld = env->GetFieldID(mcC, "hit", "Lnet/minecraft/world/phys/HitResult;");
-                    if (env->ExceptionCheck()) env->ExceptionClear();
-                }
-            }
-        }
+        s_hitFld = JvmWrapper::getFieldID(
+            JvmWrapper::findClass(Mappings::Minecraft_Class),
+            Mappings::MC_hitResult, Mappings::MC_hitResult_Sig);
         s_bhrCls = JvmWrapper::findClass(Mappings::BlockHitResult_Class);
         if (s_bhrCls) {
             s_bhrGetPos = env->GetMethodID(s_bhrCls, "getBlockPos",

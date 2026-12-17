@@ -29,8 +29,14 @@ void TriggerBot::onUpdate(JNIEnv* env) {
         }
         s_gmCls = JvmWrapper::findClass(Mappings::GameMode_Class);
         if (s_gmCls) {
-            s_gmAttack = env->GetMethodID(s_gmCls, Mappings::GameMode_attack, Mappings::GameMode_attack_Sig);
+            s_gmAttack = env->GetMethodID(s_gmCls, Mappings::GameMode_attack, Mappings::GameMode_attack_Sig_Legacy);
             if (env->ExceptionCheck()) { env->ExceptionClear(); s_gmAttack = nullptr; }
+            s_gm2Args = false;
+            if (!s_gmAttack) {
+                s_gmAttack = env->GetMethodID(s_gmCls, Mappings::GameMode_attack, Mappings::GameMode_attack_Sig);
+                if (env->ExceptionCheck()) { env->ExceptionClear(); s_gmAttack = nullptr; }
+                s_gm2Args = (s_gmAttack != nullptr);
+            }
         }
         // Swing
         s_handCls = JvmWrapper::findClass(Mappings::InteractionHand_Class);
@@ -107,9 +113,15 @@ void TriggerBot::onUpdate(JNIEnv* env) {
         // Real attack via MultiPlayerGameMode.attack(player, entity)
         jobject gm = env->GetObjectField(mc, s_gmField);
         if (gm && !env->ExceptionCheck()) {
-            env->CallVoidMethod(gm, s_gmAttack, playerObj, ent);
+            if (s_gm2Args)
+                env->CallVoidMethod(gm, s_gmAttack, playerObj, ent);
+            else
+                env->CallVoidMethod(gm, s_gmAttack, ent);
             if (env->ExceptionCheck()) env->ExceptionClear();
             env->DeleteLocalRef(gm);
+        } else {
+            if (env->ExceptionCheck()) env->ExceptionClear();
+            if (gm) env->DeleteLocalRef(gm);
         }
 
         // Swing arm for visual feedback

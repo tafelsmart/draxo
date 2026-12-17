@@ -33,13 +33,15 @@ FakeLag::FakeLag() : Module("FakeLag", ModuleCategory::EXPLOIT, 0, "Delays your 
 }
 
 void FakeLag::onEnable() {
-    m_frozenPos = {-1, -1, -1};
+    m_frozenPos = {0, 0, 0};
+    m_hasFrozenPos = false;
     m_lastSend  = std::chrono::steady_clock::now();
     m_jniInit   = false;
 }
 
 void FakeLag::onDisable() {
-    m_frozenPos = {-1, -1, -1};
+    m_frozenPos = {0, 0, 0};
+    m_hasFrozenPos = false;
 }
 
 void FakeLag::onUpdate(JNIEnv* env) {
@@ -138,18 +140,17 @@ void FakeLag::onUpdate(JNIEnv* env) {
                     jobject timer = nullptr;
                     static jfieldID s_timerField = nullptr;
                     if (!s_timerField) {
-                        s_timerField = env->GetFieldID(env->GetObjectClass(mc), Mappings::MC_getDeltaTracker,
-                                                       Mappings::MC_getDeltaTracker_Sig);
-                        // Fallback: direktes timer-Feld
-                        if (env->ExceptionCheck()) { env->ExceptionClear();
-                            s_timerField = env->GetFieldID(env->GetObjectClass(mc),
-                                Mappings::MC_timer, Mappings::MC_timer_Sig);
+                        jclass mcC = env->GetObjectClass(mc);
+                        if (mcC) {
+                            s_timerField = env->GetFieldID(mcC, Mappings::MC_timer, Mappings::MC_timer_Sig);
                             if (env->ExceptionCheck()) { env->ExceptionClear(); s_timerField = nullptr; }
+                            env->DeleteLocalRef(mcC);
                         }
                     }
                     if (s_timerField) {
                         timer = env->GetObjectField(mc, s_timerField);
-                        if (timer && !env->ExceptionCheck()) {
+                        if (env->ExceptionCheck()) { env->ExceptionClear(); timer = nullptr; }
+                        if (timer) {
                             float origMspt = env->GetFloatField(timer, s_msPerTick);
                             if (!env->ExceptionCheck() && origMspt > 0) {
                                 env->SetFloatField(timer, s_msPerTick, origMspt * 30.0f);
@@ -158,6 +159,9 @@ void FakeLag::onUpdate(JNIEnv* env) {
                         }
                         if (timer) env->DeleteLocalRef(timer);
                     }
+                    env->DeleteLocalRef(mc);
+                } else if (mc) {
+                    if (env->ExceptionCheck()) env->ExceptionClear();
                     env->DeleteLocalRef(mc);
                 }
             } else {
@@ -171,11 +175,12 @@ void FakeLag::onUpdate(JNIEnv* env) {
         if (elapsed >= delay) {
             // Speichere aktuelle Position als „zuletzt gesehen"
             m_frozenPos = {px, py, pz};
+            m_hasFrozenPos = true;
             m_lastSend = now;
         }
 
         // Sende die GEFRORENE Position (nicht die aktuelle) an den Server
-        if (m_frozenPos.x > -0.5 && s_ccpliCls && s_connField && s_connSend) {
+        if (m_hasFrozenPos && s_getConn && s_ccpliCls && s_connField && s_connSend) {
             jobject mc = CMinecraft::getInstance();
             if (mc && !env->ExceptionCheck()) {
                 jobject listener = env->CallObjectMethod(mc, s_getConn);

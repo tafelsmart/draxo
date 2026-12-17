@@ -94,9 +94,11 @@ void AntiKB::onUpdate(JNIEnv* env) {
     if (hEff > 0.98f) hEff = 0.98f;  // never full 100%
     if (vEff > 0.90f) vEff = 0.90f;
 
-    // ── Apply ────────────────────────────────────────────────────
-    if (groundOk && hEff > 0.001f) { d.x *= (1.0f - hEff); d.z *= (1.0f - hEff); }
-    if (vEff > 0.001f)             { d.y *= (1.0f - vEff); }
+    // ── Apply (Ground Only gates both horizontal and vertical) ───
+    if (groundOk) {
+        if (hEff > 0.001f) { d.x *= (1.0f - hEff); d.z *= (1.0f - hEff); }
+        if (vEff > 0.001f) { d.y *= (1.0f - vEff); }
+    }
     pl.setDeltaMovement(d.x, d.y, d.z);
 
     env->DeleteLocalRef(p);

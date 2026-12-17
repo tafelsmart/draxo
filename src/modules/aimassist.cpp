@@ -59,8 +59,15 @@ void AimAssist::onUpdate(JNIEnv* env) {
         }
         s_gmCls = JvmWrapper::findClass(Mappings::GameMode_Class);
         if (s_gmCls) {
-            s_gmAttack = env->GetMethodID(s_gmCls, Mappings::GameMode_attack, Mappings::GameMode_attack_Sig);
+            // Legacy first (1-arg Entity), then modern (Player, Entity)
+            s_gmAttack = env->GetMethodID(s_gmCls, Mappings::GameMode_attack, Mappings::GameMode_attack_Sig_Legacy);
             if (env->ExceptionCheck()) { env->ExceptionClear(); s_gmAttack = nullptr; }
+            s_gm2Args = false;
+            if (!s_gmAttack) {
+                s_gmAttack = env->GetMethodID(s_gmCls, Mappings::GameMode_attack, Mappings::GameMode_attack_Sig);
+                if (env->ExceptionCheck()) { env->ExceptionClear(); s_gmAttack = nullptr; }
+                s_gm2Args = (s_gmAttack != nullptr);
+            }
         }
         s_handCls = JvmWrapper::findClass(Mappings::InteractionHand_Class);
         if (s_handCls) {
@@ -121,9 +128,10 @@ void AimAssist::onUpdate(JNIEnv* env) {
     jobject worldObj = CMinecraft::getWorld();
     CEntity* bestTarget = nullptr;
     float bestFov = fovDeg;
+    std::vector<CEntity> entities;  // kept alive until after bestTarget is used
 
     if (worldObj) {
-        auto entities = CWorld::getAllEntities(worldObj);
+        entities = CWorld::getAllEntities(worldObj);
 
         for (auto& entity : entities) {
             if (entity.getId() == player.getId() || !entity.isAlive() || !entity.isLiving()) continue;
@@ -196,7 +204,10 @@ void AimAssist::onUpdate(JNIEnv* env) {
                 jobject gm = env->GetObjectField(mc, s_gmField);
                 if (gm && !env->ExceptionCheck()) {
                     // Real attack: MultiPlayerGameMode.attack(player, entity)
-                    env->CallVoidMethod(gm, s_gmAttack, playerObj, bestTarget->getObject());
+                    if (s_gm2Args)
+                        env->CallVoidMethod(gm, s_gmAttack, playerObj, bestTarget->getObject());
+                    else
+                        env->CallVoidMethod(gm, s_gmAttack, bestTarget->getObject());
                     if (env->ExceptionCheck()) env->ExceptionClear();
                     env->DeleteLocalRef(gm);
                 }

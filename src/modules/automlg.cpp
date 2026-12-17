@@ -137,11 +137,19 @@ int AutoMLG::findMLGItem(JNIEnv* env, jobject inv) {
 
         jobject item = env->CallObjectMethod(stack, s_stackGetItem);
         env->DeleteLocalRef(stack);
-        if (!item || env->ExceptionCheck()) { env->ExceptionClear(); continue; }
+        if (!item || env->ExceptionCheck()) {
+            env->ExceptionClear();
+            if (item) env->DeleteLocalRef(item);
+            continue;
+        }
 
         jstring descStr = (jstring)env->CallObjectMethod(item, s_itemDescId);
         env->DeleteLocalRef(item);
-        if (!descStr || env->ExceptionCheck()) { env->ExceptionClear(); continue; }
+        if (!descStr || env->ExceptionCheck()) {
+            env->ExceptionClear();
+            if (descStr) env->DeleteLocalRef(descStr);
+            continue;
+        }
 
         const char* desc = env->GetStringUTFChars(descStr, nullptr);
         if (!desc) { env->DeleteLocalRef(descStr); continue; }

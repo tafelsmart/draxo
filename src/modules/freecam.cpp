@@ -11,8 +11,10 @@ Freecam::Freecam() : Module("Freecam", ModuleCategory::PLAYER, 0, "Detaches the 
 }
 
 void Freecam::onEnable() {
+    JNIEnv* env = JvmWrapper::getEnv();
+    if (!env) return;
     jobject p = CMinecraft::getPlayer();
-    if (p) { CEntity pl(p); m_savedX=pl.getX();m_savedY=pl.getY();m_savedZ=pl.getZ(); JvmWrapper::getEnv()->DeleteLocalRef(p); }
+    if (p) { CEntity pl(p); m_savedX=pl.getX();m_savedY=pl.getY();m_savedZ=pl.getZ(); env->DeleteLocalRef(p); }
 }
 void Freecam::onDisable() {}
 void Freecam::onUpdate(JNIEnv* env) {

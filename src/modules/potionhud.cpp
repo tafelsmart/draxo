@@ -34,21 +34,31 @@ void PotionHUD::onRender() {
         if (s_mobFXCls) { s_fxDur=env->GetMethodID(s_mobFXCls,"getDuration","()I");
             s_fxAmp=env->GetMethodID(s_mobFXCls,"getAmplifier","()I");
             s_fxDescId=env->GetMethodID(s_mobFXCls,"getDescriptionId","()Ljava/lang/String;");
+            if (env->ExceptionCheck()) { env->ExceptionClear(); s_fxDur=nullptr; }
         }
         jclass iterCls=JvmWrapper::findClass("java/util/Iterator");
         if (iterCls) { s_hn=env->GetMethodID(iterCls,"hasNext","()Z"); s_nxt=env->GetMethodID(iterCls,"next","()Ljava/lang/Object;"); }
     }
-    if (!s_getFX||!s_fxDur) return;
+    if (!s_getFX || !s_fxDur || !s_fxAmp || !s_fxDescId || !s_hn || !s_nxt) {
+        env->DeleteLocalRef(player);
+        return;
+    }
 
     jobject coll = env->CallObjectMethod(player, s_getFX);
-    if (!coll||env->ExceptionCheck()){env->ExceptionClear();return;}
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        if (coll) env->DeleteLocalRef(coll);
+        env->DeleteLocalRef(player);
+        return;
+    }
+    if (!coll) { env->DeleteLocalRef(player); return; }
     static jmethodID s_collIt=nullptr; static jclass s_collCls=nullptr;
     if (!s_collCls){s_collCls=JvmWrapper::findClass("java/util/Collection");
         if (s_collCls) s_collIt=env->GetMethodID(s_collCls,"iterator","()Ljava/util/Iterator;");}
-    if (!s_collIt){env->DeleteLocalRef(coll);return;}
+    if (!s_collIt){env->DeleteLocalRef(coll);env->DeleteLocalRef(player);return;}
     jobject iter=env->CallObjectMethod(coll,s_collIt);
     env->DeleteLocalRef(coll);
-    if (!iter) return;
+    if (!iter) { env->DeleteLocalRef(player); return; }
 
     float x=m_floatSettings["x"], y=m_floatSettings["y"], w=m_floatSettings["w"];
     bool timers=m_boolSettings["timers"];
@@ -83,4 +93,5 @@ void PotionHUD::onRender() {
         env->DeleteLocalRef(fx); i++;
     }
     env->DeleteLocalRef(iter);
+    env->DeleteLocalRef(player);
 }

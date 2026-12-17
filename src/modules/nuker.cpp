@@ -153,18 +153,11 @@ void Nuker::onUpdate(JNIEnv* env) {
     jobject worldObj = surv ? CMinecraft::getWorld() : nullptr;
 
     int broken = 0;
+    bool delayPending = false;
     for (int dx = -r; dx <= r; dx++) {
         for (int dy = -r; dy <= r; dy++) {
             for (int dz = -r; dz <= r; dz++) {
                 if (dx*dx + dy*dy + dz*dz > r*r) continue;
-
-                // Random delay check (nur im Survival-Mode relevant)
-                if (surv && dMax > 0) {
-                    int wait = dMin + (int)(m_rng() % (unsigned)(dMax - dMin + 1));
-                    auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-                        std::chrono::steady_clock::now() - m_lastTick).count();
-                    if (elapsed < wait) { broken++; continue; }
-                }
 
                 // BlockPos setzen
                 jobject pos;
@@ -222,13 +215,30 @@ void Nuker::onUpdate(JNIEnv* env) {
                         if (!mPos) env->DeleteLocalRef(pos);
                         continue;  // don't start a new block while breaking this one
                     }
-                    // Start new block
+                    // Start new block — only one active block; respect Delay Min/Max
+                    // between breaks (measured from the last start, not from the
+                    // per-tick rate-limit timestamp above).
+                    if (m_breaking) { if (!mPos) env->DeleteLocalRef(pos); continue; }
+                    static auto s_lastBreakStart = std::chrono::steady_clock::time_point{};
+                    auto breakNow = std::chrono::steady_clock::now();
+                    int waitMs = dMin;
+                    if (dMax > dMin) waitMs += (int)(m_rng() % (unsigned)(dMax - dMin + 1));
+                    if (s_lastBreakStart.time_since_epoch().count() != 0 && waitMs > 0) {
+                        auto since = std::chrono::duration_cast<std::chrono::milliseconds>(
+                            breakNow - s_lastBreakStart).count();
+                        if (since < waitMs) {
+                            if (!mPos) env->DeleteLocalRef(pos);
+                            delayPending = true;
+                            break;
+                        }
+                    }
                     jboolean started = env->CallBooleanMethod(gm, s_start, pos, dir);
                     if (env->ExceptionCheck()) { env->ExceptionClear(); if (!mPos) env->DeleteLocalRef(pos); continue; }
                     if (started) {
                         m_breaking = true; m_startSent = true;
                         m_breakX = bx; m_breakY = by; m_breakZ = bz;
                         m_breakTicks = 1;
+                        s_lastBreakStart = breakNow;
                         // Call continue immediately to accelerate first tick
                         if (s_continue) {
                             env->CallVoidMethod(gm, s_continue, pos, dir);
@@ -252,11 +262,11 @@ void Nuker::onUpdate(JNIEnv* env) {
                 }
 
                 if (!mPos) env->DeleteLocalRef(pos);
-                if (broken > 50) break; // Frame-Budget
+                if (broken > 50 || delayPending) break; // Frame-Budget / delay
             }
-            if (broken > 50) break;
+            if (broken > 50 || delayPending) break;
         }
-        if (broken > 50) break;
+        if (broken > 50 || delayPending) break;
     }
 
     env->PopLocalFrame(nullptr);

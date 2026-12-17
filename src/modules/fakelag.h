@@ -24,7 +24,8 @@ public:
 
 private:
     // Packet Spoof state
-    struct { double x, y, z; } m_frozenPos{-1, -1, -1};
+    struct { double x, y, z; } m_frozenPos{0, 0, 0};
+    bool m_hasFrozenPos = false;
     std::chrono::steady_clock::time_point m_lastSend;
     bool m_jniInit = false;
     std::mt19937 m_rng{std::random_device{}()};

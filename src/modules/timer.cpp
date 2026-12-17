@@ -11,7 +11,21 @@ TimerM::TimerM() : Module("Timer", ModuleCategory::MOVEMENT, 0, "Speeds up game 
 }
 
 void TimerM::onEnable() { m_normalTPS = 20.0f; }
-void TimerM::onDisable() {}
+void TimerM::onDisable() {
+    if (!s_timerField || !s_tpsField) return;
+    JNIEnv* env = JvmWrapper::getEnv();
+    if (!env) return;
+    jobject mc = CMinecraft::getInstance();
+    if (!mc) return;
+    jobject timer = env->GetObjectField(mc, s_timerField);
+    if (env->ExceptionCheck()) { env->ExceptionClear(); env->DeleteLocalRef(mc); return; }
+    if (timer) {
+        env->SetFloatField(timer, s_tpsField, 50.0f);  // normal 20 TPS
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        env->DeleteLocalRef(timer);
+    }
+    env->DeleteLocalRef(mc);
+}
 
 void TimerM::onUpdate(JNIEnv* env) {
     if (!m_enabled) return;

@@ -34,3 +34,12 @@ void ChestStealer::onRender() {
         m_clickDown = false;
     }
 }
+
+void ChestStealer::onDisable() {
+    // Release simulated mouse/key state so nothing stays stuck after disabling.
+    if (m_clickDown) {
+        mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0);
+        keybd_event(VK_SHIFT, 0, KEYEVENTF_KEYUP, 0);
+        m_clickDown = false;
+    }
+}

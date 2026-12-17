@@ -14,11 +14,13 @@ Fly::Fly() : Module("Fly", ModuleCategory::MOVEMENT, 0, "Lets you fly — Vanill
 
 void Fly::onEnable() {
     JNIEnv* env = JvmWrapper::getEnv();
+    if (!env) return;
     jobject p = CMinecraft::getPlayer();
     if (p) { CEntity pl(p); pl.setDiscardFriction(true); env->DeleteLocalRef(p); }
 }
 void Fly::onDisable() {
     JNIEnv* env = JvmWrapper::getEnv();
+    if (!env) return;
     jobject p = CMinecraft::getPlayer();
     if (p) { CEntity pl(p); pl.setDiscardFriction(false); env->DeleteLocalRef(p); }
 }

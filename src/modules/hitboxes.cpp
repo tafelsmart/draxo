@@ -57,15 +57,48 @@ void HitBoxes::onUpdate(JNIEnv* env) {
     if (!p) return;
 
     jobject holder = env->GetStaticObjectField(attrCls, s_entityRange);
-    if (holder) {
+    if (holder && !env->ExceptionCheck()) {
         jobject ai = env->CallObjectMethod(p, s_getAttr, holder);
-        if (ai) {
+        if (ai && !env->ExceptionCheck()) {
             double base = 3.0 + exp;
             env->CallVoidMethod(ai, s_setBase, base);
             if (env->ExceptionCheck()) env->ExceptionClear();
             env->DeleteLocalRef(ai);
+        } else {
+            if (env->ExceptionCheck()) env->ExceptionClear();
+            if (ai) env->DeleteLocalRef(ai);
         }
         env->DeleteLocalRef(holder);
+    } else {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        if (holder) env->DeleteLocalRef(holder);
+    }
+    env->DeleteLocalRef(p);
+}
+
+void HitBoxes::onDisable() {
+    // Restore the vanilla entity-interaction range when the module turns off.
+    JNIEnv* env = JvmWrapper::getEnv();
+    if (!env || !s_entityRange || !s_getAttr || !s_setBase) return;
+    jclass attrCls = JvmWrapper::findClass(Mappings::Attributes_Class);
+    if (!attrCls) return;
+    jobject p = CMinecraft::getPlayer();
+    if (!p) return;
+    jobject holder = env->GetStaticObjectField(attrCls, s_entityRange);
+    if (holder && !env->ExceptionCheck()) {
+        jobject ai = env->CallObjectMethod(p, s_getAttr, holder);
+        if (ai && !env->ExceptionCheck()) {
+            env->CallVoidMethod(ai, s_setBase, 3.0);
+            if (env->ExceptionCheck()) env->ExceptionClear();
+            env->DeleteLocalRef(ai);
+        } else {
+            if (env->ExceptionCheck()) env->ExceptionClear();
+            if (ai) env->DeleteLocalRef(ai);
+        }
+        env->DeleteLocalRef(holder);
+    } else {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        if (holder) env->DeleteLocalRef(holder);
     }
     env->DeleteLocalRef(p);
 }

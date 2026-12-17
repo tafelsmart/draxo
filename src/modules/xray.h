@@ -23,5 +23,5 @@ private:
     std::vector<BlockData> m_blocks;
     std::mutex m_mutex;
     std::thread m_searchThread;
-    bool m_running = false;
+    std::atomic<bool> m_running{false};
 };

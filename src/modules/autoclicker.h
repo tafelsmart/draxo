@@ -10,4 +10,5 @@ private:
     static inline jclass s_mcCls = nullptr, s_gmCls = nullptr, s_handCls = nullptr;
     static inline jfieldID s_gmField = nullptr, s_crosshair = nullptr, s_mainHand = nullptr;
     static inline jmethodID s_gmAttack = nullptr, s_playerSwing = nullptr;
+    static inline bool s_gm2Args = true;
 };

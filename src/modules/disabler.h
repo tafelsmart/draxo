@@ -14,6 +14,7 @@ class Disabler : public Module {
 public:
     Disabler();
     void onEnable() override;
+    void onDisable() override;
     void onUpdate(JNIEnv* env) override;
 
 private:

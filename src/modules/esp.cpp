@@ -65,20 +65,28 @@ bool ESP::initChestJNI(JNIEnv* env) {
     if (s_chestJni) return true;
 
     if (!s_lvlCls)  s_lvlCls  = JvmWrapper::findClass(Mappings::Level_Class);
-    if (s_lvlCls && !s_getState)
+    if (s_lvlCls && !s_getState) {
         s_getState = env->GetMethodID(s_lvlCls, Mappings::Level_getBlockState, Mappings::Level_getBlockState_Sig);
+        if (env->ExceptionCheck()) { env->ExceptionClear(); s_getState = nullptr; }
+    }
 
     if (!s_bsCls)   s_bsCls   = JvmWrapper::findClass(Mappings::BlockState_Class);
-    if (s_bsCls && !s_bs_getBlock)
+    if (s_bsCls && !s_bs_getBlock) {
         s_bs_getBlock = env->GetMethodID(s_bsCls, Mappings::BlockState_getBlock, Mappings::BlockState_getBlock_Sig);
+        if (env->ExceptionCheck()) { env->ExceptionClear(); s_bs_getBlock = nullptr; }
+    }
 
     if (!s_blockCls) s_blockCls = JvmWrapper::findClass(Mappings::Block_Class);
-    if (s_blockCls && !s_block_descId)
+    if (s_blockCls && !s_block_descId) {
         s_block_descId = env->GetMethodID(s_blockCls, Mappings::Block_getDescriptionId, Mappings::Block_getDescriptionId_Sig);
+        if (env->ExceptionCheck()) { env->ExceptionClear(); s_block_descId = nullptr; }
+    }
 
     if (!s_mbpCls)   s_mbpCls   = JvmWrapper::findClass(Mappings::MutableBlockPos_Class);
-    if (s_mbpCls && !s_mbpInit)
+    if (s_mbpCls && !s_mbpInit) {
         s_mbpInit = env->GetMethodID(s_mbpCls, Mappings::MutableBlockPos_Init, Mappings::MutableBlockPos_Init_Sig);
+        if (env->ExceptionCheck()) { env->ExceptionClear(); s_mbpInit = nullptr; }
+    }
 
     s_chestJni = s_getState && s_bs_getBlock && s_block_descId && s_mbpInit;
     return s_chestJni;

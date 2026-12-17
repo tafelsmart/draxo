@@ -66,6 +66,7 @@ void Tracers::onRender() {
                     bool isP = e.isPlayer();
                     bool isM = e.isLiving() && !isP;
                     bool isItem = e.isItem();
+                    if (!isP && !isM && !isItem) continue;  // ignore other objects
                     if ((isP && !drawP) || (isM && !drawM) || (isItem && !drawI)) continue;
 
                     double ex = e.getX(), ey = e.getY() + 1.0, ez = e.getZ();

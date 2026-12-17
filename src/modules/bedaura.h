@@ -48,6 +48,9 @@ private:
     static inline jmethodID s_inv_setSlot = nullptr;
     static inline jmethodID s_inv_getItem = nullptr;
     static inline jclass    s_axeCls    = nullptr;
+    static inline jclass    s_stackCls  = nullptr;
+    static inline jmethodID s_stackIsEmpty = nullptr;
+    static inline jmethodID s_stackGetItem = nullptr;
 
     // ── State ───────────────────────────────────────────────────────
     int   m_breakTicks  = 0;

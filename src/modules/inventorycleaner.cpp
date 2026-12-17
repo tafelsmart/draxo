@@ -171,21 +171,39 @@ bool InventoryCleaner::swapToHotbar(JNIEnv* env, jobject mc, jobject player,
 
     // Only swap in own inventory (containerId == 0)
     jobject menu = env->GetObjectField(player, s_menuField);
-    if (!menu || env->ExceptionCheck()) { env->ExceptionClear(); return false; }
+    if (!menu || env->ExceptionCheck()) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        if (menu) env->DeleteLocalRef(menu);
+        return false;
+    }
 
     jint containerId = env->GetIntField(menu, s_ctrIdField);
     if (env->ExceptionCheck()) env->ExceptionClear();
-    if (containerId != 0) return false;  // chest/container open — don't touch
+    if (containerId != 0) { env->DeleteLocalRef(menu); return false; }  // chest/container open — don't touch
 
     jobject gm = env->GetObjectField(mc, s_gmField);
-    if (!gm || env->ExceptionCheck()) { env->ExceptionClear(); return false; }
+    if (!gm || env->ExceptionCheck()) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        if (gm) env->DeleteLocalRef(gm);
+        env->DeleteLocalRef(menu);
+        return false;
+    }
 
     jobject swapType = env->GetStaticObjectField(s_ctCls, s_swapField);
-    if (!swapType || env->ExceptionCheck()) { env->ExceptionClear(); return false; }
+    if (!swapType || env->ExceptionCheck()) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        if (swapType) env->DeleteLocalRef(swapType);
+        env->DeleteLocalRef(gm);
+        env->DeleteLocalRef(menu);
+        return false;
+    }
 
     env->CallVoidMethod(gm, s_handleClick, containerId, (jint)srcIdx,
                         (jint)dstHotbar, swapType, player);
     if (env->ExceptionCheck()) env->ExceptionClear();
+    env->DeleteLocalRef(swapType);
+    env->DeleteLocalRef(gm);
+    env->DeleteLocalRef(menu);
     return true;
 }
 

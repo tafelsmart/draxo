@@ -76,3 +76,10 @@ void AutoTotem::onRender() {
         m_fDown = false;
     }
 }
+
+void AutoTotem::onDisable() {
+    if (m_fDown) {
+        keybd_event('F', 0, KEYEVENTF_KEYUP, 0);
+        m_fDown = false;
+    }
+}
