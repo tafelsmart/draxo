@@ -173,53 +173,49 @@ class SetupManager:
                 creationflags=create_flags,
             )
 
+            collected_lines: list[str] = []
             for raw_line in iter(process.stdout.readline, ""):  # type: ignore[union-attr]
                 line = raw_line.rstrip("\n")
                 if not line:
                     continue
+                collected_lines.append(line)
                 tag = self._classify_pip_line(line)
                 self._emit(line, tag)
 
             process.stdout.close()  # type: ignore[union-attr]
             return_code = process.wait()
-            collected_output = "\n".join(t for t, _ in [])  # nicht benötigt hier
 
             if return_code != 0:
                 # ── PEP-668-Fallback: "externally-managed-environment" ──────
                 # Unter manchen Linux-Distributionen (Debian, Ubuntu 23.04+)
                 # verweigert pip ohne --break-system-packages die Installation.
-                # Unter Windows tritt dies nicht auf.
-                if any(
-                    "externally-managed" in t.lower() or "pep 668" in t.lower()
-                    for t, _ in [(l, "") for l in []]  # wir nutzen gesammelten Output
-                ):
-                    pass  # wird unten behandelt
-
-                # Immer nochmal mit --break-system-packages versuchen (harmlos unter Windows)
-                self._emit("ℹ️  Wiederhole mit --break-system-packages …", "info")
-                cmd_retry = cmd + ["--break-system-packages"]
-                try:
-                    proc2 = subprocess.Popen(
-                        cmd_retry,
-                        cwd=str(self._workdir),
-                        stdout=subprocess.PIPE,
-                        stderr=subprocess.STDOUT,
-                        text=True,
-                        bufsize=1,
-                        encoding="utf-8",
-                        errors="replace",
-                        creationflags=create_flags,
-                    )
-                    for raw_line in iter(proc2.stdout.readline, ""):  # type: ignore[union-attr]
-                        line2 = raw_line.rstrip("\n")
-                        if line2:
-                            self._emit(line2, self._classify_pip_line(line2))
-                    proc2.stdout.close()  # type: ignore[union-attr]
-                    rc2 = proc2.wait()
-                    if rc2 == 0:
-                        return True, ""
-                except Exception as retry_exc:  # noqa: BLE001
-                    logger.warning("Retry mit --break-system-packages fehlgeschlagen: %s", retry_exc)
+                # Nur in diesem Fall wiederholen.
+                output = "\n".join(collected_lines).lower()
+                if "externally-managed" in output or "pep 668" in output or "pep-668" in output:
+                    self._emit("ℹ️  Wiederhole mit --break-system-packages …", "info")
+                    cmd_retry = cmd + ["--break-system-packages"]
+                    try:
+                        proc2 = subprocess.Popen(
+                            cmd_retry,
+                            cwd=str(self._workdir),
+                            stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT,
+                            text=True,
+                            bufsize=1,
+                            encoding="utf-8",
+                            errors="replace",
+                            creationflags=create_flags,
+                        )
+                        for raw_line in iter(proc2.stdout.readline, ""):  # type: ignore[union-attr]
+                            line2 = raw_line.rstrip("\n")
+                            if line2:
+                                self._emit(line2, self._classify_pip_line(line2))
+                        proc2.stdout.close()  # type: ignore[union-attr]
+                        rc2 = proc2.wait()
+                        if rc2 == 0:
+                            return True, ""
+                    except Exception as retry_exc:  # noqa: BLE001
+                        logger.warning("Retry mit --break-system-packages fehlgeschlagen: %s", retry_exc)
 
                 msg = f"pip beendete sich mit Code {return_code}."
                 self._emit(f"❌  {msg}", "error")

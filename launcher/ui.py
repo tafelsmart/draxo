@@ -1554,15 +1554,15 @@ class MainWindow(ctk.CTk):
             self.after(CONSOLE_POLL_INTERVAL_MS, self._poll_console_queue)
 
     def _handle_internal(self, text: str, tag: str) -> None:
-        if tag == "[INTERNAL_SUCCESS]":
+        if text == "[INTERNAL_SUCCESS]":
             self._set_status(InjectStatus.SUCCESS)
             self._append_log("Injektion erfolgreich abgeschlossen.", "success")
             return
-        if tag == "[INTERNAL_ERROR]":
+        if text == "[INTERNAL_ERROR]":
             self._set_status(InjectStatus.ERROR)
             self._append_log("Die Injektion ist fehlgeschlagen.", "error")
             return
-        if tag == "[INTERNAL_FINISH]":
+        if text == "[INTERNAL_FINISH]":
             self._finish_inject()
             return
         kind = "error" if tag == StreamType.STDERR else "info"

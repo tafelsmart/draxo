@@ -218,7 +218,8 @@ def _compute_hwid_fallback() -> str:
                 cpu = "DEFAULT_CPU"
         finally:
             pythoncom.CoUninitialize()
-    except ImportError:
+    except Exception:
+        # wmi/pythoncom missing or WMI failed — registry fallback.
         try:
             cpu = subprocess.check_output(
                 'reg query "HKLM\\SOFTWARE\\Microsoft\\Cryptography" /v MachineGuid',

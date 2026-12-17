@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 import os
+import subprocess
 import sys
 import tkinter as tk
 from pathlib import Path
@@ -239,10 +240,6 @@ def find_python_executable() -> Optional[str]:
             continue
 
     return None
-
-
-
-import subprocess  # noqa: E402 (für find_python_executable)
 
 
 def setup_logging(log_file: Path) -> logging.Logger:

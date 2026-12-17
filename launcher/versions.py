@@ -5,7 +5,7 @@ Stellt die unterstützten Minecraft-Versionen für den Draxo Launcher bereit.
 
 Quelle 1: Live-Abruf vom offiziellen Mojang-Versionsmanifest (immer aktuell,
           inkl. neuer Releases wie 26.x, ohne manuelle Pflege).
-Quelle 2: Statische Fallback-Liste (1.17 … 26.2), falls offline.
+Quelle 2: Statische Fallback-Liste (1.17 … 26.3), falls offline.
 
 Der Abruf läuft über version_provider.refresh() in einem Hintergrund-Thread;
 die UI liest jederzeit über version_provider.get_versions() den aktuellen
@@ -25,7 +25,7 @@ logger = logging.getLogger("DraxoClient.versions")
 MANIFEST_URL = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 USER_AGENT = {"User-Agent": "draxo-launcher/1.0"}
 
-# Statische Fallback-Liste (neueste zuerst). Deckt 1.17 … 26.2 ab.
+# Statische Fallback-Liste (neueste zuerst). Deckt 1.17 … 26.3 ab.
 # Diese Liste wird NUR verwendet, wenn der Live-Abruf fehlschlägt.
 STATIC_VERSIONS: list[str] = [
     "26.3",

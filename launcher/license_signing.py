@@ -461,7 +461,12 @@ def verify_grant(
     except GrantError as exc:
         return Grant(False, str(exc))
 
-    if not _verify(public_key(), payload, signature):
+    try:
+        key = public_key()
+    except GrantError as exc:
+        return Grant(False, str(exc))
+
+    if not _verify(key, payload, signature):
         return Grant(
             False,
             "Signatur ungültig. Der Grant stammt nicht von unserem Server.",
