@@ -16,9 +16,9 @@ Ablauf
 Format von version.json auf GitHub Pages
 -----------------------------------------
 {
-    "version":      "1.1.0",
-    "tag_name":     "v1.1.0",
-    "download_url": "https://github.com/batotomato/draxo/releases/download/v1.1.0/DraxoLauncher.exe",
+    "version":      "1.2.0",
+    "tag_name":     "v1.2.0",
+    "download_url": "https://github.com/tafelsmart/draxo/releases/download/v1.2.0/DraxoLauncher.exe",
     "notes":        "Bugfixes und Performance-Verbesserungen"
 }
 """

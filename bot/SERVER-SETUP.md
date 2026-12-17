@@ -68,7 +68,9 @@ Auf **deinem** PC (nicht dem Server):
 
 ```bash
 cd "Pfad/zum/Draxo Client"
-scp -r bot/ license_signing.py draxo@laptop:/tmp/draxo-setup
+ssh draxo@laptop "mkdir -p /tmp/draxo-setup"
+scp -r bot draxo@laptop:/tmp/draxo-setup/
+scp launcher/license_signing.py draxo@laptop:/tmp/draxo-setup/
 ```
 
 Falls `scp` den Ordner anders anlegt, prüf mit `ls /tmp/draxo-setup`.
@@ -117,7 +119,7 @@ MEMBER_ROLE_ID=
 ```
 
 > **Wichtig zum Schlüssel:** Der private Teil muss in die `.env`, der
-> öffentliche in `license_signing.py` im Repo — dort ist er bereits
+> öffentliche in `launcher/license_signing.py` im Repo — dort ist er bereits
 > eingebaut. Beide müssen zusammenpassen, sonst stellt der Bot Grants
 > aus, die der Launcher ablehnt. Das Update-Skript prüft das und startet
 > den Dienst bei Abweichung **nicht**.
@@ -216,7 +218,7 @@ sudo journalctl -u draxo-bot -n 40
 ```
 
 **„Signaturschlüssel passt nicht zusammen"**
-Privater Teil in der `.env` und öffentlicher in `license_signing.py`
+Privater Teil in der `.env` und öffentlicher in `launcher/license_signing.py`
 gehören nicht zusammen. Neuen Seed erzeugen, öffentlichen Teil ins Repo,
 neuen Launcher bauen.
 

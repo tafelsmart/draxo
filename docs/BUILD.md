@@ -19,34 +19,37 @@ python launcher/draxo_launcher.py
 
 ## SOURCE OF TRUTH — ES GIBT NUR EINEN LAUNCHER-ORDNER
 
-Alle Launcher-Dateien liegen im **Projekt-ROOT**:
+Alle Launcher-Quellen liegen im Ordner **`launcher/`**:
 
 - `launcher/draxo_launcher.py` (Einstiegspunkt)
-- `ui.py`, `license_manager.py`, `updater.py`, `styles.py`,
+- `ui.py`, `license_manager.py`, `license_signing.py`, `updater.py`, `styles.py`,
   `utils.py`, `versions.py`, `config.py`, `animations.py`,
-  `particles.py`, `process_detector.py`, `license_flow.py`
+  `particles.py`, `process_detector.py`, `builder_runner.py`,
+  `setup_manager.py`, `discord_auth.py`, `widgets.py`
 
 Der Build (`scripts/build_exe.py` + `draxo_launcher.spec`) liest ausschliesslich
-aus dem Root. Es gibt KEINE zweite Quelle mehr (der alte `Claudelauncher/`
-Ordner wurde geloescht, weil er zu veralteten Builds fuehrte).
+aus `launcher/` (dort steht es in `pathex`). Es gibt KEINE zweite Quelle mehr
+(der alte `Claudelauncher/` Ordner wurde geloescht, weil er zu veralteten Builds
+fuehrte).
 
-**Aenderungen IMMER im Root machen!**
+**Aenderungen IMMER in `launcher/` machen!**
 
 ## DER LIZENZ-FLOW
 
 1. Launcher starten -> Lizenz-Karte: ACTIVE / EXPIRED / LOCKED
-2. HWID kopieren (Copy) -> Key auf draxo.netlify.app holen (3 Ads)
-3. Key einfuegen -> Activate -> schreibt `License.key=...` nach
+2. HWID kopieren (Copy) -> Grant im Discord-Bot holen (`/key hwid:<HWID>`)
+3. Grant einfuegen -> Activate -> schreibt `License.key=...` nach
    `build/vanilla/Release/draxo_config.ini`
-4. INJECT erst mit gueltigem Key aktiv (sonst LICENSE REQUIRED / KEY EXPIRED)
-5. In Minecraft gibt es KEINE Key-Eingabe (7 Tabs). Die DLL prueft den Key
-   beim Inject (`auth::check()`) und deaktiviert alle Module sonst.
+4. Der Launcher prueft Ed25519-Signatur, HWID-Bindung und Ablauf
+5. INJECT erst mit gueltigem Grant aktiv (sonst LICENSE REQUIRED / KEY EXPIRED).
+   Die DLL prueft beim Inject Format, Ablauf und HWID-Bindung (`auth::check()`)
+   und deaktiviert alle Module sonst.
 
-## NACH DEM BUILD (3 Kopien synchron halten!)
+## NACH DEM BUILD (2 Kopien synchron halten!)
 
 ```bash
-cp dist/DraxoLauncher.exe DraxoLauncher.exe           # Root-Kopie
-cp dist/DraxoLauncher.exe netlify/DraxoLauncher.exe   # Website-Download
+cp dist/DraxoLauncher.exe DraxoLauncher.exe          # Root-Kopie
+cp dist/DraxoLauncher.exe website/DraxoLauncher.exe  # Website-Download
 ```
 
 ## WICHTIG: "Failed to load Python DLL" Fehler

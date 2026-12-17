@@ -27,13 +27,15 @@ Befehle: `/key` · `/hwid` · `/status` · `/serverinfo` · `/hilfe` · `/ping`
 Auf deinem Rechner, nicht auf dem Server:
 
 ```bash
-# 1) Bot-Ordner auf den Server kopieren
-scp -r bot/ draxo@dein-server:/tmp/draxo-bot
+# 1) Bot-Ordner und Signatur-Definition auf den Server kopieren
+ssh draxo@dein-server "mkdir -p /tmp/draxo-setup"
+scp -r bot draxo@dein-server:/tmp/draxo-setup/
+scp launcher/license_signing.py draxo@dein-server:/tmp/draxo-setup/
 
 # 2) Auf dem Server
 ssh draxo@dein-server
-cd /tmp/draxo-bot
-sudo ./deploy/install.sh
+cd /tmp/draxo-setup
+sudo ./bot/deploy/install.sh
 ```
 
 Das Skript legt an: System-Benutzer `draxo`, Verzeichnis `/opt/draxo-bot`,
@@ -54,7 +56,7 @@ sudo journalctl -u draxo-bot -f
 |---|:--:|---|
 | `DISCORD_TOKEN` | **ja** | Bot → Reset Token im Developer Portal |
 | `DISCORD_GUILD_ID` | empfohlen | Sonst werden Slash-Commands global verteilt (bis zu 1 h Verzögerung) |
-| `DRAXO_KEY_SECRET` | für Keys | 64 Hex-Zeichen, siehe unten |
+| `DRAXO_SIGNING_KEY` | für Grants | 64 Hex-Zeichen, siehe unten |
 | `WELCOME_CHANNEL_ID` | für Begrüßung | Rechtsklick auf Channel → ID kopieren |
 | `LOG_CHANNEL_ID` | optional | Protokollchannel |
 | `MEMBER_ROLE_ID` | optional | Rolle über der Bot-Rolle |
@@ -72,21 +74,22 @@ funktionieren — nur `on_member_join` feuert nicht. Alternative:
 
 ---
 
-## Das Key-Secret
+## Der Signaturschlüssel
 
-Der Bot mintet Keys im **exakt gleichen Format**, das der Launcher gegen die
-HWID prüft. Damit das funktioniert, muss `DRAXO_KEY_SECRET` derselbe Wert
-sein, den auch der Launcher verwendet. Auslesen:
+Der Bot signiert Grants mit Ed25519. Den privaten Seed erzeugst du einmalig:
 
 ```bash
-python -c "import sys; sys.path.insert(0,'.'); import license_manager; \
-           print(license_manager._recon_secret().hex())"
+cd /opt/draxo-bot && sudo -u draxo .venv/bin/python -m draxo_bot.signing keygen
 ```
 
-Das Kommando steht auch fertig in `.env.example`.
+Den privaten Wert trägst du in `DRAXO_SIGNING_KEY` der `.env` ein, den
+öffentlichen in `SERVER_PUBLIC_KEY_HEX` in `launcher/license_signing.py`.
+Beide müssen zusammenpassen; das Update-Skript prüft das und startet den
+Dienst bei Abweichung **nicht**.
 
-Ohne `DRAXO_KEY_SECRET` startet der Key-Teil bewusst **nicht**: `/key` und
+Ohne `DRAXO_SIGNING_KEY` startet der Grant-Teil bewusst **nicht**: `/key` und
 der Key-Knopf antworten mit einem Klartext-Hinweis statt still zu scheitern.
+Ein symmetrisches `DRAXO_KEY_SECRET` gibt es seit der Umstellung nicht mehr.
 
 ---
 
@@ -141,9 +144,9 @@ bot/
 └── requirements.txt
 ```
 
-`license_signing.py` liegt eine Ebene höher im Repo und wird bei der
-Installation mit kopiert — Launcher und Server teilen sich damit eine
-Definition des Formats statt zweier.
+`license_signing.py` liegt in `launcher/` und wird bei der Installation mit
+kopiert — Launcher und Server teilen sich damit eine Definition des Formats
+statt zweier.
 
 Die Tests liegen im Hauptprojekt und prüfen gegen den **echten** Launcher:
 

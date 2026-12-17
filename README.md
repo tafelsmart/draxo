@@ -4,7 +4,7 @@
 
 **Ein moderner Minecraft-Client für Windows — Launcher, Autoupdater und modulare Cheat-DLL in einem Projekt.**
 
-[![Version](https://img.shields.io/badge/Version-1.1.0-8B5CF6?style=flat-square)](VERSION)
+[![Version](https://img.shields.io/badge/Version-1.2.0-8B5CF6?style=flat-square)](VERSION)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square)](requirements.txt)
 [![Lizenz](https://img.shields.io/badge/Lizenz-proprietär-EF4444?style=flat-square)](LICENSE)
 [![Plattform](https://img.shields.io/badge/Plattform-Windows-0078D4?style=flat-square)](#)
@@ -76,7 +76,7 @@ Der Client öffnet sich mit dem `GUI`-Keybind (Standard: **Right Shift**) im Spi
 
 ## 📂 Projektstruktur
 
-Es gibt bewusst **genau eine Quelle der Wahrheit** — den Projekt-Root. Dort liegen alle Pfade, die der Build braucht: `src/`, `tools/`, `imgui/`, `minhook-master/`, `assets/`, `VERSION` und `build/prebuilt/`. Die Python-Module liegen in `launcher/` und importieren sich untereinander flach; ein dünner Shim im Root legt `launcher/` in den `sys.path`.
+Es gibt bewusst **genau eine Quelle der Wahrheit** — den Projekt-Root. Dort liegen alle Pfade, die der Build braucht: `src/`, `tools/`, `imgui/`, `minhook-master/`, `assets/`, `VERSION` und `build/prebuilt/`. Die Python-Module liegen in `launcher/` und importieren sich untereinander flach.
 
 ```
 Draxo Client/
@@ -110,8 +110,8 @@ Draxo Client/
 │   └── build/                         # prebuilt/<version>/draxo*.dll, vanilla/Release/
 │
 ├── 🔧 Hilfsskripte — scripts/
-│   ├── build_exe.py, release.py, license_flow.py, crash_test.py
-│   └── _shot*.py, _capture.py         # Screenshot-Helfer
+│   ├── build_exe.py, release.py, crash_test.py
+│   └── dev_mode_hook.py               # Dev-EXE: setzt DRAXO_DEV_MODE=1
 │
 ├── 🎮 Client (C++)
 │   ├── CMakeLists.txt         # Baut draxo.dll (C++20, ImGui, MinHook)
@@ -130,9 +130,7 @@ Draxo Client/
 │   ├── vanilla_builder.py     # Mappings laden, übersetzen, DLL bauen, injizieren
 │   ├── prebuild_dlls.py       # Vorgefertigte DLLs für alle Versionen erzeugen
 │   ├── patch_integrity.py     # Patcht den DLL-Integritäts-Hash nach dem Build
-│   ├── cache_all_mappings.py  # Lädt Mappings für alle Versionen im Voraus
-│   ├── keygen.php             # Web-Keygen (identischer Algorithmus wie die DLL)
-│   └── keygen_reference.py    # Referenz-Keygen in Python
+│   └── cache_all_mappings.py  # Lädt Mappings für alle Versionen im Voraus
 │
 ├── 🌐 Website — website/
 │   ├── index.html, keygen.html, changelog.html, legal.html
@@ -215,21 +213,20 @@ Die Erkennung ist bewusst streng: Nur Versionen, die entweder aus einer autorita
 
 ## 🔑 Lizenzsystem
 
-**Kein Account, kein Login — ein HWID-gebundener Key.**
+**Kein Account, kein Login — ein HWID-gebundener Grant.**
 
-1. Der Launcher zeigt die **HWID** deines Rechners (SHA256 über CPU-ID + Mainboard-Serial)
-2. Key über [draxo.netlify.app/keygen.html](https://draxo.netlify.app/keygen.html) beziehen
-3. Key im Launcher einfügen → wird nach `draxo_config.ini` geschrieben
-4. Die DLL prüft den Key beim Inject (`auth::check()`) und deaktiviert Module ohne gültigen Key
+1. Der Launcher zeigt die **HWID** deines Rechners (SHA-256 über CPU-Modell, C:-Volume-Serial und MachineGuid)
+2. Grant im Discord-Bot holen: `/key hwid:<HWID>` oder den Knopf **🔑 Key holen**
+3. Grant im Launcher einfügen → wird nach `draxo_config.ini` geschrieben
+4. Der Launcher prüft Ed25519-Signatur, HWID-Bindung und Ablauf. Die DLL prüft beim Inject Format, Ablauf und HWID-Bindung (`auth::check()`) und deaktiviert Module ohne gültigen Grant
 
 ```
-HWID  = SHA256("CPU-ID|Mainboard-Serial")[:16]     → maschinengebunden
-Key   = Crockford-Base32( Poly-XOR( HWID-Hash ∥ Expiry, 32-Byte-Secret ) )
-         └ v1: 20 Zeichen  → dauerhaft
-         └ v2: 26 Zeichen  → mit 4-Byte-Unix-Ablaufdatum
+HWID  = SHA-256("CPU-Modell|Volume-Serial|MachineGuid")[:16 Byte]   → maschinengebunden
+Grant = "DRAXO3-" + Crockford-Base32( Nutzlast(25 Byte) ∥ Ed25519(64 Byte) )
+        └ Nutzlast: Version, Discord-ID, HWID-Fingerabdruck, Ausstellung, Ablauf (0 = unbefristet)
 ```
 
-Der Algorithmus ist in drei Sprachen **byte-identisch** implementiert: `src/core/auth.cpp` (C++), [license_manager.py](license_manager.py) (Python) und `tools/keygen.php` (Web). **Änderungen an einer Stelle müssen in allen drei nachgezogen werden**, sonst funktioniert die Validierung nicht mehr.
+Signieren kann nur der Server (Discord-Bot, `bot/draxo_bot/signing.py`). Der öffentliche Schlüssel steht in [launcher/license_signing.py](launcher/license_signing.py); der Launcher prüft damit die Signatur. Die DLL (`src/core/auth.cpp`) prüft derzeit nur Format, Ablauf und HWID-Bindung. Alte `DRAXO-`-Keys werden abgelehnt.
 
 Weitere Details: [docs/SUPPORT_HWID_KEYGEN.md](docs/SUPPORT_HWID_KEYGEN.md)
 
@@ -252,7 +249,7 @@ Nach dem Build die Kopien synchron halten:
 
 ```bash
 cp dist/DraxoLauncher.exe DraxoLauncher.exe          # Root-Kopie
-cp dist/DraxoLauncher.exe netlify/DraxoLauncher.exe  # Website-Download
+cp dist/DraxoLauncher.exe website/DraxoLauncher.exe  # Website-Download
 ```
 
 ### DLL → `draxo.dll`
@@ -282,7 +279,7 @@ python tools/prebuild_dlls.py        # erzeugt build/prebuilt/<version>/draxo.dl
 
 Der Launcher prüft beim Start (und der Bootstrap im Hintergrund) auf Updates:
 
-1. **GitHub Releases API** (`api.github.com/repos/batotomato/draxo/releases/latest`) — kostenlos, unbegrenzt Bandbreite
+1. **GitHub Releases API** (`api.github.com/repos/tafelsmart/draxo/releases/latest`) — kostenlos, unbegrenzte Bandbreite
 2. **Netlify** (`draxo.netlify.app/version.json`) — Fallback, falls GitHub nicht erreichbar ist
 
 Vor der Installation wird die Datei geprüft: MZ-Header, Mindestgröße 1 MB und Übereinstimmung mit `Content-Length`. Erst danach ersetzt ein temporäres `.bat`-Skript die laufende `.exe` und startet sie neu. Ein abgeschnittener Download kann den Launcher so **nicht** in einen unusable Zustand bringen.
@@ -347,9 +344,9 @@ Das setzt Visual Studio Build Tools voraus. Alternativ `build/prebuilt/` im Bund
 <details>
 <summary><b>Key wird als ungültig erkannt</b></summary>
 
-- HWID muss **nach dem ersten Inject** kopiert werden — die DLL schreibt den echten HWID erst beim Laden
-- Key in **Großbuchstaben** einfügen
-- Bei v2-Keys (26 Zeichen): prüfen, ob das Ablaufdatum noch nicht überschritten ist
+- Grant muss mit `DRAXO3-` beginnen — alte `DRAXO-`-Keys sind ungültig
+- HWID im Launcher mit der HWID vergleichen, für die der Grant ausgestellt wurde
+- Discord-Konto und Ablaufdatum prüfen; abgelaufene Grants müssen neu geholt werden
 </details>
 
 ---
@@ -365,8 +362,8 @@ pip install -r requirements.txt
 
 **Regeln für Beiträge:**
 
-- Änderungen **immer im Projekt-Root** machen — es gibt keine zweite Launcher-Kopie
-- Der Key-Algorithmus muss in `auth.cpp`, `license_manager.py` **und** `keygen.php` identisch bleiben
+- Launcher-Änderungen **immer in `launcher/`** machen — es gibt keine zweite Launcher-Kopie
+- Das Grant-Format muss zwischen `launcher/license_signing.py` und `src/core/auth.cpp` zusammenpassen
 - Keine `build/`- oder `dist/`-Artefakte einchecken (steht in `.gitignore`)
 - Secrets (`discord_webhook.txt`, `draxo_config.ini`) niemals committen
 
@@ -376,12 +373,12 @@ pip install -r requirements.txt
 
 | Komponente | Stand |
 |---|---|
-| Launcher (Python) | ✅ Stabil, v1.1.0 |
+| Launcher (Python) | ✅ Stabil, v1.2.0 |
 | Auto-Updater | ✅ GitHub + Netlify-Fallback |
 | Versionserkennung | ✅ Live von Mojang, 1.17 – 26.x |
 | DLL-Build | ✅ 28 Versionen vorgefertigt |
 | ClickGUI & Module | ✅ ~140 Module |
-| Lizenz-Gate im Launcher | ⚠️ Prüfung erfolgt aktuell in der DLL |
+| Lizenz-Gate | ✅ Ed25519-Prüfung im Launcher; DLL prüft Format, Ablauf und HWID |
 
 ---
 
