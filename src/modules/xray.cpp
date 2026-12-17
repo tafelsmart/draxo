@@ -22,12 +22,49 @@ XRay::XRay() : Module("X-Ray", ModuleCategory::RENDER, 0, "Reveals ores through 
     addSearchTag("ores");
 }
 
-void XRay::onEnable()  { m_running = true; m_blocks.clear(); m_searchThread = std::thread(&XRay::searchLoop, this); }
-void XRay::onDisable() { m_running = false; if (m_searchThread.joinable()) m_searchThread.join();
-                          std::lock_guard<std::mutex> lk(m_mutex); m_blocks.clear(); }
+// Settings maps are written by the menu thread only. Copy them into a plain
+// snapshot on that same (swap/render) thread, so the background search thread
+// never reads an unordered_map while it is being modified.
+void XRay::snapshotSettings() {
+    std::lock_guard<std::mutex> lk(m_mutex);
+    m_cfg.radius    = (int)m_floatSettings["radius"];
+    m_cfg.thickness = m_floatSettings["thickness"];
+    m_cfg.diamond   = m_boolSettings["diamond"];
+    m_cfg.iron      = m_boolSettings["iron"];
+    m_cfg.gold      = m_boolSettings["gold"];
+    m_cfg.coal      = m_boolSettings["coal"];
+    m_cfg.emerald   = m_boolSettings["emerald"];
+    m_cfg.lapis     = m_boolSettings["lapis"];
+    m_cfg.redstone  = m_boolSettings["redstone"];
+    m_cfg.netherite = m_boolSettings["netherite"];
+    m_cfg.spawner   = m_boolSettings["spawner"];
+}
+
+void XRay::onEnable() {
+    snapshotSettings();
+    m_running = true;
+    {
+        std::lock_guard<std::mutex> lk(m_mutex);
+        m_blocks.clear();
+    }
+    m_searchThread = std::thread(&XRay::searchLoop, this);
+}
+
+void XRay::onDisable() {
+    m_running = false;
+    if (m_searchThread.joinable()) m_searchThread.join();
+    std::lock_guard<std::mutex> lk(m_mutex);
+    m_blocks.clear();
+}
+
+void XRay::onUpdate(JNIEnv* env) {
+    if (!m_enabled) return;
+    snapshotSettings();
+}
 
 void XRay::onRender() {
     if (!m_enabled) return;
+    snapshotSettings();
     JNIEnv* env = JvmWrapper::getEnv();
     if (!env) return;
     auto cam = CMinecraft::getCameraData();
@@ -39,9 +76,13 @@ void XRay::onRender() {
                                EspRenderer::getScreenW(), EspRenderer::getScreenH());
 
     std::vector<BlockData> blocks;
-    { std::lock_guard<std::mutex> lk(m_mutex); blocks = m_blocks; }
+    float thick;
+    {
+        std::lock_guard<std::mutex> lk(m_mutex);
+        blocks = m_blocks;
+        thick = m_cfg.thickness;
+    }
 
-    float thick = m_floatSettings["thickness"];
     for (auto& b : blocks) {
         ImU32 c = IM_COL32(255,255,255,255);
         if (b.name.find("diamond")!=std::string::npos) c=IM_COL32(0,255,255,255);
@@ -88,24 +129,20 @@ void XRay::searchLoop() {
     while (m_running) {
         env->PushLocalFrame(256);
         auto cam = CMinecraft::getCameraData();
-        // Snapshot settings under the mutex: the menu thread (hook thread)
-        // writes m_floatSettings/m_boolSettings concurrently — reading an
-        // unordered_map from another thread while it is modified is UB and
-        // can crash (data race).
         int r;
         bool d_diamond, d_iron, d_gold, d_coal, d_emerald, d_lapis, d_redstone, d_netherite, d_spawner;
         {
             std::lock_guard<std::mutex> lk(m_mutex);
-            r = (int)m_floatSettings["radius"];
-            d_diamond   = m_boolSettings["diamond"];
-            d_iron      = m_boolSettings["iron"];
-            d_gold      = m_boolSettings["gold"];
-            d_coal      = m_boolSettings["coal"];
-            d_emerald   = m_boolSettings["emerald"];
-            d_lapis     = m_boolSettings["lapis"];
-            d_redstone  = m_boolSettings["redstone"];
-            d_netherite = m_boolSettings["netherite"];
-            d_spawner   = m_boolSettings["spawner"];
+            r = m_cfg.radius;
+            d_diamond   = m_cfg.diamond;
+            d_iron      = m_cfg.iron;
+            d_gold      = m_cfg.gold;
+            d_coal      = m_cfg.coal;
+            d_emerald   = m_cfg.emerald;
+            d_lapis     = m_cfg.lapis;
+            d_redstone  = m_cfg.redstone;
+            d_netherite = m_cfg.netherite;
+            d_spawner   = m_cfg.spawner;
         }
         std::vector<BlockData> newBlocks;
         // Fetch world ONCE — doing getWorld() inside the triple loop

@@ -270,7 +270,6 @@ void KillAura::onUpdate(JNIEnv* env) {
     float cpsJitter    = m_floatSettings["cps_jitter"];
     bool targetPlayers = m_boolSettings["players"];
     bool targetMobs    = m_boolSettings["mobs"];
-    bool silent        = m_boolSettings["silent_aim"];
     bool focusOnly     = m_boolSettings["focus_only"];
     bool rage          = mode == (int)Mode::Rage;
 
@@ -590,10 +589,10 @@ void KillAura::onUpdate(JNIEnv* env) {
     while (m_curYaw > 180.0f)  m_curYaw -= 360.0f;
     while (m_curYaw < -180.0f) m_curYaw += 360.0f;
 
-    if (silent) {
-        player.setYaw(m_curYaw);
-        player.setPitch(m_curPitch);
-    }
+    // Apply the computed rotation in both modes. Earlier, turning Silent Aim
+    // off skipped this block, so KillAura aimed at nothing.
+    player.setYaw(m_curYaw);
+    player.setPitch(m_curPitch);
 
     bool focused = true;
     if (focusOnly) {

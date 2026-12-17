@@ -26,9 +26,15 @@ void Spammer::onUpdate(JNIEnv* env) {
         m_spamState=1; break;
     case 1: // Type one char per tick (no Sleep!)
         if(s_msgIdx<(int)s_msg.size()){
-            SHORT vk=VkKeyScanA(s_msg[s_msgIdx]);
-            keybd_event((BYTE)vk,0,0,0);
-            keybd_event((BYTE)vk,0,KEYEVENTF_KEYUP,0);
+            SHORT vkScan=VkKeyScanA(s_msg[s_msgIdx]);
+            if(vkScan!=-1){
+                BYTE vk=(BYTE)(vkScan&0xFF);
+                bool shift=(HIBYTE(vkScan)&1)!=0;
+                if(shift) keybd_event(VK_SHIFT,0,0,0);
+                keybd_event(vk,0,0,0);
+                keybd_event(vk,0,KEYEVENTF_KEYUP,0);
+                if(shift) keybd_event(VK_SHIFT,0,KEYEVENTF_KEYUP,0);
+            }
             s_msgIdx++;
         }else{keybd_event(VK_RETURN,0,0,0);keybd_event(VK_RETURN,0,KEYEVENTF_KEYUP,0);m_spamState=0;}
         break;
